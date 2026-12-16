@@ -3,5 +3,8 @@
    "editor.formatOnSave": true,
    "editor.tabSize": 3,
    "editor.insertSpaces": true,
-   "editor.detectIndentation": false
+   "editor.detectIndentation": false,
+   "liveServer.settings.port": 3000,
+   "liveServer.settings.root": "/",
+   "liveServer.settings.NoBrowser": false
 }

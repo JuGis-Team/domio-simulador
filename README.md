@@ -7,6 +7,14 @@ Decisões de referência: D-031 a D-039. A especificação original não faz par
 
 Dois cliques em `index.html` (Chrome ou Safari). Não precisa instalar nada nem de internet.
 
+## Desenvolvimento com Live Server
+
+1. Abra a pasta deste repositório no VS Code.
+2. Com a extensão **Live Server** (`ritwickdey.LiveServer`) instalada, clique com o botão direito em `index.html` e escolha **Open with Live Server**.
+3. O simulador será aberto em `http://127.0.0.1:3000/index.html`. Ao salvar HTML ou JavaScript, a página será recarregada; alterações de CSS são aplicadas sem recarregar a página inteira.
+
+O Prettier formata os arquivos compatíveis ao salvar, com três espaços por nível de indentação. Para encerrar o servidor, clique em **Port: 3000** na barra inferior do VS Code.
+
 ## Como funciona
 
 - 6 etapas no topo. A tela de quem age abre sozinha, com um aviso ("agora é com o zelador").
