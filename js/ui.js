@@ -161,7 +161,7 @@
             sees: {
                fernanda:
                   "Quem assumiu e a previsão, com a imagem de status e o link Ver detalhes.",
-               staff: "A tarefa assumida, com o botão Concluído para quando terminar.",
+               staff: "A confirmação do prazo. Se terminar antes, pode avisar por mensagem ou áudio.",
                ricardo:
                   "A solicitação em andamento, com responsável e previsão.",
             },
@@ -199,8 +199,8 @@
             short: "Síndico vê tudo",
             title: "O síndico tem o histórico completo",
             why: "Cada passo ficou registrado. É o que ele leva para a assembleia.",
-            todo: "Veja a linha do tempo no painel. Fim do roteiro.",
-            action: { id: "restart", label: "Recomeçar o roteiro" },
+            todo: "Veja a linha do tempo no painel. A solicitação foi encerrada.",
+            action: { id: "restart", label: "Recomeçar a simulação" },
             sees: {
                fernanda: "A confirmação de que a solicitação foi encerrada.",
                staff: "Nada pendente dessa tarefa.",
@@ -214,6 +214,9 @@
          info.why =
             "Outro assunto não tem responsável automático: só aqui o síndico encaminha.";
          info.todo = "No painel, abra a #" + c.num + " e escolha quem cuida.";
+      }
+      if (n === 3 && s.bot[staffOf(s)].pending?.early) {
+         info.action = null;
       }
       return info;
    }
@@ -540,7 +543,9 @@
                      ? STAFF_EXAMPLES.completion
                      : B && B.askDuvida
                        ? STAFF_EXAMPLES.question
-                       : null;
+                       : D.waitingTask(S, who)
+                         ? STAFF_EXAMPLES.earlyCompletion
+                         : null;
                if (tr)
                   dispatch({ type: "user_audio", who, text: tr, dur: "0:07" });
                return;
@@ -564,6 +569,8 @@
    }
 
    const STAFF_EXAMPLES = {
+      earlyCompletion:
+         "Já concluí o reparo. Troquei o trecho do cano e sequei a vaga 32.",
       question: "Fui na vaga 32 e não achei o vazamento. É no teto ou no chão?",
       completion:
          "Era um cano rachado no teto da garagem. Troquei o trecho e sequei a vaga 32.",
@@ -602,6 +609,10 @@
             value,
             label: b.dataset.label,
          });
+         if (value === "continuar") {
+            const menu = S.chats[who].at(-1);
+            return openSheet(who, { type: "list", msgId: menu.id, sel: null });
+         }
          if (
             value === "fmedia" ||
             value === "fmore" ||
@@ -1009,9 +1020,9 @@
       if (st === "onde") {
          return AUDIO.onde;
       }
+      if (st === "desc") return "Vazamento na garagem, perto da vaga 32";
       if (actorOf(ui.step, S) !== "fernanda") return null;
       if (ui.step === 1 && st === "idle") return "Oi";
-      if (st === "desc") return "Vazamento na garagem, perto da vaga 32";
       return null;
    }
 
@@ -1043,6 +1054,46 @@
    function todoNow(inf) {
       const staffKey = staffOf(S);
       const N = D.STAFF[staffKey].nome;
+      const early = S.bot[staffKey].pending;
+      if (ui.tab === staffKey && early?.early) {
+         return early.step === "confirm"
+            ? "Confira a conclusão antecipada da tarefa <b>#" +
+                 early.num +
+                 "</b>. Toque em <b>Concluir agora</b>, <b>Adicionar mais</b> ou <b>Cancelar conclusão</b>."
+            : "Adicione uma foto, uma observação ou um áudio para a conclusão antecipada da tarefa <b>#" +
+                 early.num +
+                 "</b>.";
+      }
+      if (ui.tab === staffKey && D.waitingTask(S, staffKey)) {
+         return "Prazo informado. Use <b>Avançar para o dia seguinte</b> para acompanhar a tarefa no dia seguinte. Se já concluiu hoje, avise por texto ou toque no <b>microfone</b> para enviar um áudio simulado.";
+      }
+      if (ui.tab === "fernanda") {
+         const step = S.bot.fernanda.step;
+         if (step === "after_query") {
+            const canContinue = S.chats.fernanda.some((m) =>
+               D.canChoose(S, "fernanda", m, "continuar"),
+            );
+            if (canContinue) {
+               return "Toque em <b>Continuar conversa</b> para abrir o menu, ou em <b>Encerrar conversa</b> logo abaixo para finalizar.";
+            }
+            const canViewCases = S.chats.fernanda.some((m) =>
+               D.canChoose(S, "fernanda", m, "minhas"),
+            );
+            if (canViewCases) {
+               return "Toque em <b>Continuar conversa</b> para escolher <b>Nova solicitação</b>, <b>Minhas solicitações</b>, <b>Outros serviços</b> ou <b>Encerrar conversa</b>.";
+            }
+            return "Escolha <b>Nova solicitação</b>, <b>Outros serviços</b> ou <b>Encerrar conversa</b>. Você também pode descrever um novo problema.";
+         }
+         if (step === "closed") {
+            return "Conversa encerrada. Suas solicitações e acompanhamentos continuam ativos. Envie uma nova mensagem quando precisar.";
+         }
+         if (step === "outros") {
+            return "Toque em <b>Ver serviços</b> e escolha o serviço que deseja consultar.";
+         }
+         if (step === "desc" && ui.step !== 1) {
+            return "Conte o novo problema e onde acontece. Use <kbd>Tab</kbd> ou <kbd>→</kbd> para preencher a sugestão, ou envie um áudio.";
+         }
+      }
       if (ui.tab === "fernanda" && S.bot.fernanda.step === "reply") {
          return "Responda à dúvida por texto ou áudio. Use <kbd>Tab</kbd> ou <kbd>→</kbd> para preencher o exemplo e envie, ou toque no <b>microfone</b> com o campo vazio para enviar um áudio simulado.";
       }
@@ -1066,8 +1117,7 @@
                "Confira o que a IA entendeu e toque em <b>Abrir solicitação</b>.",
             fix: "Escolha o que corrigir.",
             help: "Toque em <b>Voltar ao início</b>.",
-            support:
-               "Mande uma mensagem e depois um “oi” para voltar ao roteiro.",
+            support: "Mande uma mensagem e depois um “oi” para voltar ao menu.",
          }[st];
          const idx = step1Index();
          const list =
@@ -1268,10 +1318,10 @@
          'Solicitações<span class="count">' +
          open +
          "</span></button>" +
-         '<button class="p-nav" disabled title="Fora do roteiro desta versão">' +
+         '<button class="p-nav" disabled title="Indisponível nesta versão">' +
          I.box +
          "Encomendas</button>" +
-         '<button class="p-nav" disabled title="Fora do roteiro desta versão">' +
+         '<button class="p-nav" disabled title="Indisponível nesta versão">' +
          I.chart +
          "Relatório</button>" +
          '<div class="p-user"><i>SI</i><div>Síndico<small>' +
@@ -1725,6 +1775,30 @@
    function renderExplain() {
       $(".explain").classList.toggle("reading-confirmation", !!ui.transition);
       const inf = stepInfo(ui.step, S);
+      if (ui.tab === "fernanda") {
+         const conversation = {
+            after_query: {
+               title:
+                  S.bot.fernanda.topic === "created"
+                     ? "Solicitação aberta"
+                     : S.bot.fernanda.topic === "services"
+                       ? "Outros serviços"
+                       : "Suas solicitações",
+               why: "Confira o andamento e escolha como deseja continuar.",
+            },
+            closed: {
+               title: "Conversa encerrada",
+               why: "Suas solicitações e os avisos de acompanhamento continuam ativos.",
+            },
+            outros: {
+               title: "Outros serviços",
+               why: "Escolha o serviço que deseja consultar nesta conversa.",
+            },
+         }[S.bot.fernanda.step];
+         if (conversation) {
+            Object.assign(inf, conversation);
+         }
+      }
       const actor = actorOf(ui.step, S);
       const staffKey = staffOf(S);
       if (ui.transition) {

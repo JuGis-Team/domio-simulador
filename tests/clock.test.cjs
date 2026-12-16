@@ -153,11 +153,13 @@ for (const instant of ["2026-12-31T12:00:00Z", "2028-02-29T12:00:00Z"]) {
       const text = (who, value) =>
          D.reduce(state, { type: "user_text", who, text: value });
       const choose = (who, value) => {
-         const message = state.chats[who].findLast(
-            (m) => !m.answered && m.buttons?.some((b) => b.id === value),
+         const message = state.chats[who].findLast((m) =>
+            D.canChoose(state, who, m, value),
          );
          assert.ok(message, "Opção disponível: " + value);
-         const button = message.buttons.find((b) => b.id === value);
+         const button = (message.buttons || message.list.rows).find(
+            (b) => b.id === value,
+         );
          D.reduce(state, {
             type: "user_choice",
             who,
@@ -184,6 +186,7 @@ for (const instant of ["2026-12-31T12:00:00Z", "2028-02-29T12:00:00Z"]) {
          state.clock,
          D.dayStart(initial) + D.DAY + 10 * D.H + 20 * D.MIN,
       );
+      choose("joao", "task:128");
       choose("joao", "concl:128");
       choose("joao", "snophoto:128");
       assert.equal(current.status, "aguardando");

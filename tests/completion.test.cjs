@@ -35,6 +35,7 @@ function setup() {
    const target = D.findCase(state, 124);
    target.owner = "fernanda";
    target.live = true;
+   state.flow.waited = target.num;
    const message = (value, who = "joao") =>
       state.chats[who].findLast(
          (m) =>
@@ -296,6 +297,8 @@ test("permite atender novamente uma tarefa reaberta sem reativar a conclusão an
    send("tarefas");
    choose("task:124");
    choose("prazo:124:0");
+   D.reduce(state, { type: "next_day", num: 124 });
+   choose("task:124");
    choose("concl:124");
    choose("snophoto:124");
 
@@ -460,7 +463,7 @@ test("oferece exemplo de local e prazo mesmo fora da etapa principal", () => {
    assert.equal(ui.suggestion(state, "joao", 4), null);
 });
 
-test("identifica o botão de sugestão por Tab e mantém os dois atalhos", () => {
+test("identifica o botão de sugestão pela seta e mantém os dois atalhos", () => {
    const { ui } = setup();
    const nodes = new Map();
    const el = {
@@ -489,7 +492,7 @@ test("identifica o botão de sugestão por Tab e mantém os dois atalhos", () =>
    ui.shell(el, "joao");
    const input = nodes.get("input");
    const button = el.querySelector("[data-accept]");
-   assert.match(el.innerHTML, /data-accept[^>]*>Tab<\/button>/);
+   assert.match(el.innerHTML, /data-accept[^>]*>→<\/button>/);
 
    input.listeners.input();
    assert.equal(button.hidden, false);

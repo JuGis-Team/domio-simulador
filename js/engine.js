@@ -142,6 +142,11 @@
       { id: "minhas", label: "Minhas solicitações" },
       { id: "outros", label: "Outros serviços" },
    ];
+   const AFTER_QUERY_BTNS = [
+      { id: "nova", label: "Nova solicitação" },
+      { id: "outros", label: "Outros serviços" },
+      { id: "encerrar", label: "Encerrar conversa" },
+   ];
    const CAT_ROWS = [
       {
          id: "manutencao",
@@ -171,7 +176,23 @@
    ];
    const idle = (s) => (s.bot.fernanda = { step: "idle", draft: {}, miss: 0 });
 
+   // A navegação de uma conversa anterior não pode interromper um preenchimento atual.
+   function disableConversationButtons(s) {
+      s.chats.fernanda.forEach((m) => {
+         if (
+            (m.buttons || m.list?.rows || []).some((b) =>
+               ["nova", "minhas", "outros", "continuar", "encerrar"].includes(
+                  b.id,
+               ),
+            )
+         ) {
+            m.disabled = true;
+         }
+      });
+   }
+
    function sendMenu(s) {
+      disableConversationButtons(s);
       bot(
          s,
          "fernanda",
@@ -187,6 +208,7 @@
 
    // "ajuda" a qualquer momento, ou depois de 2 mensagens não entendidas (D-035)
    function sendHelp(s) {
+      disableConversationButtons(s);
       bot(s, "fernanda", "Posso te ajudar de outro jeito. Escolha uma opção:", {
          buttons: [
             { id: "gestao", label: "Falar com a gestão" },
@@ -460,6 +482,7 @@
                : ""),
       );
       s.cases.unshift(c);
+      const offerUpdatedCases = hasNewResidentCase(s);
       const resp = D.ROUTE[c.cat];
       bot(
          s,
@@ -479,9 +502,19 @@
                ["Previsão", "quando alguém assumir"],
             ]),
             link: link(c),
+            ...(offerUpdatedCases ? nextConversationActions(s) : {}),
          },
       );
-      idle(s);
+      if (offerUpdatedCases) {
+         s.bot.fernanda = {
+            step: "after_query",
+            topic: "created",
+            draft: {},
+            miss: 0,
+         };
+      } else {
+         idle(s);
+      }
       if (resp)
          route(
             s,
@@ -595,17 +628,70 @@
       { id: "concl:" + num, label: "Concluído" },
       { id: "duvida:" + num, label: "Tenho uma dúvida" },
    ];
+   /** Indica a pausa do roteiro entre a definição do prazo e o avanço de dia. */
+   D.isWaitingForNextDay = (s, c) =>
+      !!c &&
+      c.live &&
+      c.owner === "fernanda" &&
+      c.status === "andamento" &&
+      s.flow.waited !== c.num;
+   /** Localiza a tarefa do roteiro que aceita conclusão antecipada por mensagem. */
+   D.waitingTask = (s, who) =>
+      s.cases.find(
+         (c) =>
+            c.resp === who &&
+            D.isWaitingForNextDay(s, c) &&
+            (!s.bot[who].currentTask || s.bot[who].currentTask === c.num),
+      );
+
    const PRAZO_LONGO = 7; // hipótese: acima disso, o síndico é avisado
    const prazoTxt = (s, off, t) =>
       (off === 0 ? "hoje, " : off === 1 ? "amanhã, " : "até ") +
       D.fmtDayLong(t);
 
+   function hasNewResidentCase(s) {
+      const listed = s.residentQuery?.caseIds;
+      return (
+         Array.isArray(listed) &&
+         s.cases.some(
+            (c) =>
+               (c.owner === "fernanda" || c.watchers.includes("fernanda")) &&
+               !listed.includes(c.num),
+         )
+      );
+   }
+
+   // O menu completo abre por Continuar conversa; encerrar fica disponível diretamente.
+   function nextConversationActions(s) {
+      if (s.residentQuery?.topic === "requests" && !hasNewResidentCase(s)) {
+         return { buttons: AFTER_QUERY_BTNS };
+      }
+      return {
+         buttons: [
+            { id: "continuar", label: "Continuar conversa" },
+            AFTER_QUERY_BTNS[2],
+         ],
+      };
+   }
+
+   function offerNextActions(s, text, topic = "requests") {
+      disableConversationButtons(s);
+      s.residentQuery = { ...s.residentQuery, topic };
+      bot(
+         s,
+         "fernanda",
+         text + "\n\nQuer pedir mais alguma coisa ou encerrar por aqui?",
+         nextConversationActions(s),
+      );
+      s.bot.fernanda = { step: "after_query", topic, draft: {}, miss: 0 };
+   }
+
    function listMyCases(s) {
+      disableConversationButtons(s);
       const mine = s.cases.filter(
          (c) => c.owner === "fernanda" || c.watchers.includes("fernanda"),
       );
-      if (!mine.length)
-         return bot(s, "fernanda", "Você não tem solicitações registradas.");
+      s.residentQuery = { topic: "requests", caseIds: mine.map((c) => c.num) };
       const lines = mine.slice(0, 5).map((c) => {
          let st;
          if (c.status === "novo") st = "Aberta, aguardando responsável";
@@ -627,7 +713,10 @@
          const tag = c.owner === "fernanda" ? "" : " (acompanhando)";
          return "*#" + c.num + "* · " + D.shortDesc(c) + tag + "\n" + st;
       });
-      bot(s, "fernanda", "Suas solicitações:\n\n" + lines.join("\n\n"));
+      const text = mine.length
+         ? "Suas solicitações:\n\n" + lines.join("\n\n")
+         : "Você ainda não tem solicitações registradas.";
+      offerNextActions(s, text);
    }
 
    const normTxt = (t) =>
@@ -638,6 +727,7 @@
          .trim();
    const WAITING_TAP = [
       "start",
+      "after_query",
       "cat",
       "media_q",
       "media_more",
@@ -651,7 +741,11 @@
       let st = s.bot.fernanda;
       if (/^\s*ajuda\b/i.test(text)) return sendHelp(s);
       // a moradora pode simplesmente contar o problema, sem passar pelo menu: a IA reconhece
-      if ((st.step === "idle" || st.step === "start") && D.ai.read(text).cat) {
+      if (
+         ["idle", "start", "after_query", "closed"].includes(st.step) &&
+         D.ai.read(text).cat
+      ) {
+         disableConversationButtons(s);
          s.bot.fernanda = st = { step: "desc", draft: {}, miss: 0 };
       }
       if (st.step === "desc") {
@@ -747,14 +841,15 @@
       st.miss = 0;
       if (value === "nova" || value === "inicio") {
          if (value === "inicio") return sendMenu(s);
+         disableConversationButtons(s);
          s.bot.fernanda = { step: "desc", draft: {}, miss: 0 };
          return askDesc(s);
       }
       if (value === "minhas") {
-         listMyCases(s);
-         return idle(s);
+         return listMyCases(s);
       }
       if (value === "outros") {
+         disableConversationButtons(s);
          bot(s, "fernanda", "Outros serviços do condomínio:", {
             list: {
                button: "Ver serviços",
@@ -765,21 +860,44 @@
          st.step = "outros";
          return;
       }
-      if (value === "encomendas") {
+      if (value === "continuar") {
+         disableConversationButtons(s);
+         bot(s, "fernanda", "Como deseja continuar?", {
+            list: {
+               button: "Continuar conversa",
+               title: "Como deseja continuar?",
+               rows: [
+                  AFTER_QUERY_BTNS[0],
+                  START_BTNS[1],
+                  ...AFTER_QUERY_BTNS.slice(1),
+               ],
+            },
+         });
+         return;
+      }
+      if (value === "encerrar") {
+         disableConversationButtons(s);
          bot(
             s,
             "fernanda",
-            "Você não tem encomendas na portaria agora. Quando chegar algo, eu te aviso uma vez por dia, às 18h, com tudo o que chegou.",
+            "Tudo bem! Encerramos por aqui. Você continua recebendo as atualizações das suas solicitações. Quando precisar, é só mandar uma mensagem.",
          );
-         return idle(s);
+         s.bot.fernanda = { step: "closed", draft: {}, miss: 0 };
+         return;
+      }
+      if (value === "encomendas") {
+         return offerNextActions(
+            s,
+            "Você não tem encomendas na portaria agora. Quando chegar algo, eu te aviso uma vez por dia, às 18h, com tudo o que chegou.",
+            "services",
+         );
       }
       if (value === "reservas") {
-         bot(
+         return offerNextActions(
             s,
-            "fernanda",
             "A reserva de espaços chega em breve por aqui. Por enquanto, fale com a portaria.",
+            "services",
          );
-         return idle(s);
       }
       if (value === "gestao") {
          s.bot.fernanda = { step: "desc", draft: { cat: "outro" }, miss: 0 };
@@ -1094,8 +1212,21 @@
       if (!options.some((option) => option.id === value)) {
          return false;
       }
-      if (!D.STAFF[who]) {
+      if (who === "fernanda") {
+         const step = s.bot.fernanda.step;
+         if (value === "minhas") {
+            return ["start", "after_query"].includes(step);
+         }
+         if (value === "nova" || value === "outros") {
+            return ["start", "after_query"].includes(step);
+         }
+         if (value === "encerrar" || value === "continuar") {
+            return step === "after_query";
+         }
          return true;
+      }
+      if (!D.STAFF[who]) {
+         return false;
       }
       const [kind, n] = value.split(":");
       const c = D.findCase(s, n);
@@ -1116,13 +1247,18 @@
       }
       const pending = s.bot[who].pending;
       if (kind === "concl" || kind === "duvida") {
-         return !pending || pending.num !== c.num;
+         return (
+            !D.isWaitingForNextDay(s, c) && (!pending || pending.num !== c.num)
+         );
       }
       if (!pending || pending.num !== c.num) {
          return false;
       }
       if (["sphoto", "snote", "snophoto"].includes(kind)) {
          return pending.step === "choice";
+      }
+      if (kind === "ecancel") {
+         return pending.early && pending.step === "confirm";
       }
       return ["cfin", "cmore"].includes(kind) && pending.step === "confirm";
    };
@@ -1146,7 +1282,7 @@
             c.apto +
             " · " +
             taskStatus(s, c),
-         { buttons: btns },
+         D.isWaitingForNextDay(s, c) ? {} : { buttons: btns },
       );
    }
 
@@ -1157,6 +1293,9 @@
          buttons: [
             { id: "cfin:" + c.num, label: "Concluir agora" },
             { id: "cmore:" + c.num, label: "Adicionar mais" },
+            ...(s.bot[who].pending.early
+               ? [{ id: "ecancel:" + c.num, label: "Cancelar conclusão" }]
+               : []),
          ],
       });
       s.bot[who].awaitPhoto = null;
@@ -1172,6 +1311,7 @@
       if (
          ["prazo", "pconf", "duvida", "concl", "task", "dcancel"].includes(kind)
       ) {
+         B.currentTask = c.num;
          if (B.askDuvida) {
             disableTaskButtons(s, who, B.askDuvida);
          }
@@ -1214,6 +1354,9 @@
          c.status = "andamento";
          c.prazo = D.endOfDay(D.dayStart(s.clock) + off * D.DAY);
          c.tookAt = s.clock;
+         if (c.live && c.owner === "fernanda") {
+            s.flow.waited = null;
+         }
          const quando = prazoTxt(s, off, c.prazo);
          tl(
             s,
@@ -1237,10 +1380,11 @@
                tag(c) +
                "\nAvisei quem pediu que a previsão é *" +
                quando +
-               "*.\nQuando terminar, toque em *Concluído*.",
-            {
-               buttons: D.TASK_BTNS(c.num),
-            },
+               "*." +
+               (D.isWaitingForNextDay(s, c)
+                  ? "\nQuando terminar, me avise por mensagem ou áudio."
+                  : "\nQuando terminar, toque em *Concluído*."),
+            D.isWaitingForNextDay(s, c) ? {} : { buttons: D.TASK_BTNS(c.num) },
          );
          notifyOwner(
             s,
@@ -1269,6 +1413,19 @@
       if (!c) return;
       const staff = D.STAFF[who];
       const B = s.bot[who];
+      if (kind === "ecancel") {
+         disableTaskButtons(s, who, c.num);
+         B.pending = null;
+         B.awaitPhoto = null;
+         bot(
+            s,
+            who,
+            "Tudo bem. A tarefa " +
+               tag(c) +
+               " continua em andamento, com o prazo combinado. Quando terminar, me avise por mensagem ou áudio.",
+         );
+         return;
+      }
       // dúvida para a moradora: o Dômio faz a ponte, ninguém vê o telefone de ninguém (D-046)
       if (kind === "duvida") {
          B.askDuvida = c.num;
@@ -1431,6 +1588,9 @@
       );
    }
    function askMorador(s, who, c, text, photo) {
+      if (c.owner === "fernanda") {
+         disableConversationButtons(s);
+      }
       const B = s.bot[who];
       disableTaskButtons(s, who, c.num);
       B.askDuvida = null;
@@ -1532,6 +1692,40 @@
       if (B.pending) {
          B.pending.notes.push(text);
          return askFinish(s, who, D.findCase(s, B.pending.num));
+      }
+      const waiting = D.waitingTask(s, who);
+      if (waiting) {
+         const normalized = normTxt(text);
+         const referenced = normalized.match(
+            /#\s*(\d+)|\b(?:tarefa|solicitacao)\s+(\d+)/,
+         );
+         const refersToCurrent =
+            !referenced ||
+            Number(referenced[1] || referenced[2]) === waiting.num;
+         const completed =
+            /\b(?:conclui|terminei|finalizei|resolvi)\b|\b(?:tarefa|servico|reparo|solicitacao|problema)\s+(?:ja\s+)?(?:esta\s+|foi\s+)?(?:concluid[oa]|finalizad[oa]|resolvid[oa]|terminad[oa])\b/.test(
+               normalized,
+            );
+         const uncertain = /\b(?:nao|nunca|nem|quando|se|talvez)\b|\?/.test(
+            normalized,
+         );
+         if (refersToCurrent && completed && !uncertain) {
+            B.pending = {
+               num: waiting.num,
+               photos: [],
+               notes: [text],
+               early: true,
+            };
+            return askFinish(s, who, waiting);
+         }
+         bot(
+            s,
+            who,
+            "A tarefa " +
+               tag(waiting) +
+               " continua em andamento. Se já terminou, me conte o que foi feito por mensagem ou áudio para confirmar a conclusão.",
+         );
+         return;
       }
       taskList(
          s,

@@ -277,6 +277,7 @@ test("preserva confirmações do zelador e da moradora e avança o dia imediatam
    assert.equal(api.ui().tab, "joao");
    assert.equal(api.ui().step, 4);
    assert.equal(api.ui().transition, null);
+   choose("joao", "task:128");
    choose("joao", "concl:128");
    choose("joao", "snophoto:128");
    assert.equal(api.ui().tab, "joao");
