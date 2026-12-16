@@ -283,13 +283,71 @@ button.p-user {
    gap: 12px;
    margin-top: 20px;
 }
-.p-feedback {
+.p-update-slot {
+   pointer-events: none;
+   max-width: 360px;
+}
+.p-update-slot:empty {
+   display: none;
+}
+.p-update-toast {
+   display: flex;
+   align-items: center;
+   gap: 10px;
    padding: 12px 16px;
    border: 1px solid var(--border);
    border-radius: var(--radius-lg);
-   background: var(--accent);
+   background: var(--primary-muted);
    color: var(--foreground);
-   margin: 0;
+   box-shadow: 0 4px 14px rgba(24, 24, 27, 0.08);
+   font-size: 13px;
+   line-height: 1.5;
+   animation: panel-notice-in 180ms ease-out both;
+}
+.p-update-toast svg {
+   width: 20px;
+   height: 20px;
+   flex: none;
+   color: var(--primary);
+}
+.p-update-toast.is-leaving {
+   animation: panel-notice-out 180ms ease-in both;
+}
+@keyframes panel-notice-in {
+   from {
+      opacity: 0;
+      transform: translateY(6px);
+   }
+   to {
+      opacity: 1;
+      transform: translateY(0);
+   }
+}
+@keyframes panel-notice-out {
+   from {
+      opacity: 1;
+      transform: translateY(0);
+   }
+   to {
+      opacity: 0;
+      transform: translateY(6px);
+   }
+}
+@media (max-width: 640px) {
+   .toast-zone {
+      left: 16px;
+      right: 16px;
+      align-items: center;
+   }
+   .p-update-slot {
+      width: min(360px, 100%);
+   }
+}
+@media (prefers-reduced-motion: reduce) {
+   .p-update-toast,
+   .p-update-toast.is-leaving {
+      animation: none;
+   }
 }
 .p-discard-backdrop {
    position: absolute;

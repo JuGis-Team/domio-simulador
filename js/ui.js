@@ -35,7 +35,11 @@
    let ui; // estado da interface
    let snaps; // estado no início de cada etapa (para voltar no tempo)
    let pendingCondoNavigation = null;
-   let condoNoticeTimer = null;
+   let panelNotice = null;
+   let panelNoticeTimer = null;
+   let panelNoticeSequence = 0;
+   const PANEL_NOTICE_DURATION = 3000;
+   const PANEL_NOTICE_FADE = 180;
    let panelSignedIn = true; // acesso local, independente das etapas da conversa
    const PERSONA_DELAY = 4000;
    let transitionTimer = null;
@@ -56,10 +60,7 @@
    }
    function boot() {
       cancelTransition();
-      if (condoNoticeTimer !== null) {
-         clearTimeout(condoNoticeTimer);
-         condoNoticeTimer = null;
-      }
+      clearPanelNotice();
       D.condoSettings.reset();
       pendingCondoNavigation = null;
       S = D.initialState();
@@ -1645,13 +1646,67 @@
                   "</button>",
             )
             .join("") +
-         "</div>" +
+         '<div class="p-update-slot" role="status" aria-live="polite" aria-atomic="true"></div></div>' +
          (pendingCondoNavigation
             ? '<div class="p-discard-backdrop"><div class="card p-discard-dialog" role="alertdialog" aria-modal="true" aria-labelledby="condo-discard-title"><h3 id="condo-discard-title">Descartar alterações?</h3><p>Você tem alterações que ainda não foram salvas.</p><div class="p-form-actions"><button class="btn btn-primary" data-condo-stay>Continuar editando</button><button class="btn btn-ghost" data-condo-discard>Descartar alterações</button></div></div></div>'
             : "");
+      renderPanelNotice();
       if (ui.panel.keepScroll) el.querySelector(".p-main").scrollTop = scroll;
       el.querySelector(".p-nav-scroll").scrollTop = navScroll;
       ui.panel.keepScroll = true;
+   }
+
+   function clearPanelNotice() {
+      if (panelNoticeTimer !== null) {
+         clearTimeout(panelNoticeTimer);
+         panelNoticeTimer = null;
+      }
+      panelNotice = null;
+   }
+
+   function renderPanelNotice() {
+      const slot = $(".p-update-slot", $("#panel"));
+      if (!slot) {
+         return;
+      }
+      if (!panelNotice) {
+         slot.innerHTML = "";
+         slot.dataset.noticeId = "";
+         return;
+      }
+      if (slot.dataset.noticeId !== String(panelNotice.id)) {
+         slot.dataset.noticeId = String(panelNotice.id);
+         slot.innerHTML =
+            '<div class="p-update-toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span>' +
+            esc(panelNotice.text) +
+            "</span></div>";
+      }
+      slot
+         .querySelector(".p-update-toast")
+         ?.classList.toggle("is-leaving", panelNotice.closing);
+   }
+
+   function showPanelNotice(text) {
+      clearPanelNotice();
+      if (!panelSignedIn) {
+         return;
+      }
+      const notice = { id: ++panelNoticeSequence, text, closing: false };
+      panelNotice = notice;
+      renderPanelNotice();
+      panelNoticeTimer = setTimeout(() => {
+         if (panelNotice !== notice) {
+            return;
+         }
+         notice.closing = true;
+         renderPanelNotice();
+         panelNoticeTimer = setTimeout(() => {
+            if (panelNotice === notice) {
+               clearPanelNotice();
+               renderPanelNotice();
+            }
+         }, PANEL_NOTICE_FADE);
+      }, PANEL_NOTICE_DURATION);
    }
 
    function requestCondoLeave(action) {
@@ -1692,18 +1747,8 @@
          $("#condo-" + key, $("#panel"))?.focus();
          return;
       }
-      if (condoNoticeTimer !== null) {
-         clearTimeout(condoNoticeTimer);
-      }
-      ui.panel.notice = "Dados do condomínio atualizados.";
       render();
-      condoNoticeTimer = setTimeout(() => {
-         condoNoticeTimer = null;
-         if (ui.panel.notice) {
-            ui.panel.notice = null;
-            renderPanel();
-         }
-      }, 4000);
+      showPanelNotice("Dados do condomínio atualizados.");
    }
 
    function onCondoClick(e) {
@@ -1729,7 +1774,6 @@
             return true;
          }
          cancelTransition();
-         ui.panel.notice = null;
          D.condoSettings.begin();
          render();
          $("#condo-nome", $("#panel"))?.focus();
@@ -1803,6 +1847,7 @@
             return true;
          }
          cancelTransition();
+         clearPanelNotice();
          panelSignedIn = false;
          P.menuOpen = false;
          P.accountOpen = false;
@@ -1909,7 +1954,6 @@
       }
       cancelTransition();
       const P = ui.panel;
-      P.notice = null;
       P.section = section;
       P.accountOpen = false;
       if (section === "condominio") {

@@ -121,9 +121,6 @@
       function panelGeneral(P) {
          const settings = D.condoSettings;
          const draft = settings.draft;
-         const feedback = P.notice
-            ? '<p class="p-feedback" role="status">' + esc(P.notice) + "</p>"
-            : "";
          const totals =
             '<div class="card"><h3>Estrutura do condomínio</h3><dl class="facts">' +
             fact("Torres informadas", D.CONDO.torres) +
@@ -131,7 +128,6 @@
             '</dl><p class="p-description">Consulte a seção Unidades para ver as informações da estrutura.</p></div>';
          if (!draft) {
             return (
-               feedback +
                '<div class="card"><div class="p-card-heading"><h3>' +
                esc(D.CONDO.nome) +
                '</h3><button class="btn btn-primary p-edit-data" data-condo-edit>Editar dados</button></div><dl class="facts">' +
