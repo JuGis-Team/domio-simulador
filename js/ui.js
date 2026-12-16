@@ -34,6 +34,9 @@
    let S; // estado da simulação
    let ui; // estado da interface
    let snaps; // estado no início de cada etapa (para voltar no tempo)
+   const PERSONA_DELAY = 4000;
+   let transitionTimer = null;
+   let transitionStartedAt = null;
 
    function markAllRendered() {
       ui.rendered = {};
@@ -49,6 +52,7 @@
       $$(".wa-body").forEach((b) => (b.dataset.sig = ""));
    }
    function boot() {
+      cancelTransition();
       S = D.initialState();
       ui = {
          tab: "fernanda",
@@ -59,6 +63,7 @@
          freshTl: {},
          toasts: [],
          handoff: null,
+         transition: null,
       };
       markAllRendered();
       snaps = { 1: clone(S) };
@@ -223,6 +228,18 @@
    }
 
    function dispatch(action) {
+      if (action.type === "user_choice") {
+         const message = S.chats[action.who]?.find(
+            (m) => m.id === action.msgId,
+         );
+         if (!D.canChoose(S, action.who, message, action.value)) {
+            return;
+         }
+      }
+      if (action.type === "user_text" && !String(action.text || "").trim()) {
+         return;
+      }
+      cancelTransition();
       // agir a partir de uma etapa anterior apaga o futuro que já tinha acontecido
       Object.keys(snaps).forEach((k) => {
          if (Number(k) > ui.step) delete snaps[k];
@@ -237,9 +254,22 @@
       if (st !== ui.step) {
          ui.step = st;
          snaps[st] = clone(S);
-         handoff(st);
+         const actor = actorOf(st, S);
+         if (actor !== prevTab && action.type !== "next_day") {
+            ui.handoff = null;
+            renderHandoff();
+            ui.transition = {
+               step: st,
+               actor,
+               remaining: PERSONA_DELAY,
+               paused: false,
+            };
+         } else {
+            handoff(st);
+         }
       }
       render();
+      startTransitionClock();
    }
 
    function afterDispatch(before) {
@@ -291,6 +321,89 @@
       });
    }
 
+   function stopTransitionClock() {
+      if (transitionTimer !== null) {
+         clearTimeout(transitionTimer);
+         transitionTimer = null;
+      }
+      if (ui?.transition && transitionStartedAt !== null) {
+         ui.transition.remaining = Math.max(
+            0,
+            ui.transition.remaining - (performance.now() - transitionStartedAt),
+         );
+      }
+      transitionStartedAt = null;
+   }
+
+   function cancelTransition() {
+      stopTransitionClock();
+      if (ui) {
+         ui.transition = null;
+      }
+   }
+
+   function finishTransition() {
+      const pending = ui.transition;
+      if (!pending) {
+         return;
+      }
+      cancelTransition();
+      if (ui.step === pending.step && actorOf(ui.step, S) === pending.actor) {
+         handoff(pending.step);
+      }
+      render();
+   }
+
+   function startTransitionClock() {
+      const pending = ui.transition;
+      if (
+         !pending ||
+         pending.paused ||
+         document.hidden ||
+         transitionTimer !== null
+      ) {
+         return;
+      }
+      transitionStartedAt = performance.now();
+      transitionTimer = setTimeout(
+         () => {
+            if (ui.transition !== pending) {
+               return;
+            }
+            stopTransitionClock();
+            if (document.hidden) {
+               return;
+            }
+            if (pending.remaining <= 0) {
+               finishTransition();
+            } else {
+               updateTransitionCountdown();
+               startTransitionClock();
+            }
+         },
+         Math.min(1000, pending.remaining),
+      );
+   }
+
+   function pauseTransition() {
+      if (!ui.transition) {
+         return;
+      }
+      stopTransitionClock();
+      ui.transition.paused = true;
+      renderExplain();
+      renderTransitionNotice();
+   }
+
+   function onVisibilityChange() {
+      if (document.hidden) {
+         stopTransitionClock();
+      } else {
+         startTransitionClock();
+      }
+      updateTransitionCountdown();
+   }
+
    function handoff(step) {
       const actor = actorOf(step, S);
       ui.tab = actor;
@@ -322,7 +435,10 @@
    }
 
    function goStep(k) {
-      if (!snaps[k] || k === ui.step) return;
+      if (!snaps[k] || (k === ui.step && !ui.transition)) {
+         return;
+      }
+      cancelTransition();
       S = clone(snaps[k]);
       ui.step = k;
       ui.sheet = {};
@@ -1606,9 +1722,22 @@
    }
 
    function renderExplain() {
+      $(".explain").classList.toggle("reading-confirmation", !!ui.transition);
       const inf = stepInfo(ui.step, S);
       const actor = actorOf(ui.step, S);
       const staffKey = staffOf(S);
+      if (ui.transition) {
+         const pending = ui.transition;
+         $("#tab-sees").textContent =
+            "Leia a confirmação na tela atual antes de continuar.";
+         $("#explain").innerHTML =
+            '<div class="ex-head"><p class="ex-kicker">A seguir: ' +
+            esc(WHO[pending.actor].name) +
+            '</p><button class="ex-min" data-guide-min>' +
+            (guideMin ? "Expandir" : "Recolher") +
+            '</button></div><h2>Leia a confirmação</h2><div class="persona-transition" id="persona-transition"></div>';
+         return;
+      }
       const sees = { fernanda: inf.sees.fernanda, ricardo: inf.sees.ricardo };
       sees[staffKey] = inf.sees.staff;
       const W = WHO[ui.tab];
@@ -1674,11 +1803,54 @@
       } catch (e) {}
       applyGuide();
       renderExplain();
+      renderTransitionNotice();
    }
    function toggleFullscreen() {
       if (document.fullscreenElement) document.exitFullscreen();
       else if (document.documentElement.requestFullscreen)
          document.documentElement.requestFullscreen();
+   }
+
+   function updateTransitionCountdown() {
+      const pending = ui.transition;
+      if (!pending) {
+         return;
+      }
+      const count = $("#persona-transition [data-transition-seconds]");
+      if (count) {
+         count.textContent = String(Math.ceil(pending.remaining / 1000));
+      }
+   }
+
+   function renderTransitionNotice() {
+      const el = $("#persona-transition");
+      if (!el) {
+         return;
+      }
+      const pending = ui.transition;
+      el.hidden = !pending;
+      if (!pending) {
+         el.innerHTML = "";
+         return;
+      }
+      el.innerHTML =
+         '<div class="persona-transition-head"><div><strong role="status">Próxima tela: ' +
+         esc(WHO[pending.actor].name) +
+         "</strong><p>" +
+         (pending.paused
+            ? "Continue quando terminar de ler."
+            : "Leia a confirmação antes de continuar.") +
+         "</p></div>" +
+         (pending.paused
+            ? '<span class="persona-transition-count">Pausado</span>'
+            : '<span class="persona-transition-count" role="timer" aria-label="Tempo restante para a troca de persona" aria-live="off"><span data-transition-seconds>' +
+              Math.ceil(pending.remaining / 1000) +
+              "</span>s</span>") +
+         '</div><div class="persona-transition-actions"><button class="btn btn-primary" data-action="transition-now">Ir agora</button>' +
+         (pending.paused
+            ? ""
+            : '<button class="btn btn-ghost" data-action="transition-pause">Ler com calma</button>') +
+         "</div>";
    }
 
    function renderHandoff() {
@@ -1710,6 +1882,7 @@
       renderSteps();
       renderTabs();
       renderExplain();
+      renderTransitionNotice();
       if (ui.handoff && !ui.handoff.shown) {
          ui.handoff.shown = true;
          renderHandoff();
@@ -1717,7 +1890,17 @@
    }
 
    function switchTab(w) {
-      if (!w || w === ui.tab) return;
+      if (!w) {
+         return;
+      }
+      const hadTransition = !!ui.transition;
+      cancelTransition();
+      if (w === ui.tab) {
+         if (hadTransition) {
+            render();
+         }
+         return;
+      }
       ui.tab = w;
       // ao abrir uma conversa, mostra as mensagens novas com animação
       const body = $("#ph-" + w + " .wa-body");
@@ -1732,6 +1915,7 @@
       phoneShell($("#ph-joao"), "joao");
       phoneShell($("#ph-marcos"), "marcos");
       $("#panel").addEventListener("click", onPanelClick);
+      document.addEventListener("visibilitychange", onVisibilityChange);
       document.addEventListener("click", (e) => {
          const tab = e.target.closest("[data-tab]");
          if (tab) return switchTab(tab.dataset.tab);
@@ -1739,6 +1923,12 @@
          if (st && !st.disabled) return goStep(Number(st.dataset.step));
          const act = e.target.closest("[data-action]");
          if (act) {
+            if (act.dataset.action === "transition-now") {
+               return finishTransition();
+            }
+            if (act.dataset.action === "transition-pause") {
+               return pauseTransition();
+            }
             if (act.dataset.action === "next_day")
                return dispatch({ type: "next_day", num: liveCase(S).num });
             if (act.dataset.action === "restart") return restart();

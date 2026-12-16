@@ -3565,3 +3565,117 @@ body.guide-min .explain .tab i {
    margin-left: 2px;
    box-shadow: none;
 }
+
+/* Contagem no guia, sem sobrepor a conversa do protótipo. */
+.persona-transition {
+   padding: 12px;
+   border-radius: var(--radius-xl);
+   background: var(--primary-muted);
+   color: var(--foreground);
+}
+.persona-transition[hidden] {
+   display: none;
+}
+.persona-transition-head {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 12px;
+}
+.persona-transition-head strong {
+   font-size: 14px;
+}
+.persona-transition-head p {
+   margin: 4px 0 0;
+   font-size: 12px;
+   color: var(--muted-foreground);
+}
+.persona-transition-count {
+   flex-shrink: 0;
+   min-width: 52px;
+   padding: 8px;
+   border-radius: var(--radius-lg);
+   background: var(--background);
+   color: var(--primary);
+   font-size: 20px;
+   font-weight: 700;
+   font-variant-numeric: tabular-nums;
+   text-align: center;
+}
+.persona-transition-actions {
+   display: flex;
+   gap: 8px;
+   margin-top: 10px;
+}
+.persona-transition-actions .btn {
+   flex: 1;
+}
+body.guide-min .explain.reading-confirmation {
+   flex-wrap: wrap;
+   overflow: visible;
+}
+body.guide-min .reading-confirmation .persona-transition {
+   display: flex;
+   align-items: center;
+   gap: 12px;
+   padding: 0;
+   background: none;
+}
+body.guide-min .reading-confirmation .persona-transition-head p {
+   display: none;
+}
+body.guide-min .reading-confirmation .persona-transition-actions {
+   margin: 0;
+}
+body.guide-min .reading-confirmation .persona-transition-count {
+   padding: 4px 8px;
+   font-size: 16px;
+}
+@media (max-width: 860px) {
+   .explain.reading-confirmation,
+   body.guide-min .explain.reading-confirmation {
+      padding: 8px 12px;
+      gap: 8px;
+      overflow: visible;
+      flex-direction: column;
+      align-items: stretch;
+   }
+   .reading-confirmation .ex-tabs {
+      margin: 0 0 8px;
+      padding: 0;
+      border: 0;
+   }
+   .reading-confirmation .ex-tabs .lbl,
+   .reading-confirmation .tab-sees,
+   .reading-confirmation .ex-head,
+   .reading-confirmation h2,
+   .reading-confirmation .persona-transition-head p,
+   .reading-confirmation .tab span {
+      display: none;
+   }
+   .explain.reading-confirmation .tab {
+      height: 32px;
+   }
+   .reading-confirmation .persona-transition,
+   body.guide-min .reading-confirmation .persona-transition {
+      display: block;
+      padding: 8px;
+      background: var(--primary-muted);
+   }
+   .reading-confirmation .persona-transition-head strong {
+      font-size: 12px;
+   }
+   .reading-confirmation .persona-transition-count {
+      min-width: 40px;
+      padding: 2px 6px;
+      font-size: 16px;
+   }
+   .reading-confirmation .persona-transition-actions,
+   body.guide-min .reading-confirmation .persona-transition-actions {
+      margin-top: 6px;
+   }
+   .reading-confirmation .persona-transition-actions .btn {
+      padding: 6px 10px;
+      font-size: 12px;
+   }
+}

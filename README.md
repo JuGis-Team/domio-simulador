@@ -18,6 +18,7 @@ O Prettier formata os arquivos compatíveis ao salvar, com três espaços por n�
 ## Como funciona
 
 - 6 etapas no topo. A tela de quem age abre sozinha, com um aviso ("agora é com o zelador").
+- Antes de trocar automaticamente de persona, a confirmação permanece na tela por 4 segundos. O painel lateral mostra a próxima persona, o contador regressivo e os controles de leitura. Em telas pequenas, essas informações aparecem em uma faixa compacta, sem sobrepor a conversa. "Ir agora" adianta a troca; "Ler com calma" mantém a tela até você continuar. Navegar pelas abas ou etapas, recomeçar ou executar outra ação cancela a troca pendente. A contagem fica suspensa quando a página está em segundo plano.
 - Abas para ver o que cada pessoa vê na mesma etapa. A explicação ao lado diz o que fazer e o que cada um vê.
 - O botão que deve ser tocado pisca. Clicar numa etapa já feita volta no tempo.
 - IA assistiva (D-044): a moradora conta o problema em texto livre ou áudio; a "IA" propõe categoria, lugar e resumo, aponta solicitação parecida e transcreve o áudio. **No simulador a leitura é roteirizada por palavras-chave**, para a demonstração ser previsível; as anotações azuis marcadas "IA" mostram onde ela age. Sem certeza, cai no menu.
@@ -27,7 +28,7 @@ O Prettier formata os arquivos compatíveis ao salvar, com três espaços por n�
 
 ## Validação dos fluxos
 
-Execute `node --test tests/*.test.cjs` para verificar o relógio e a conclusão das tarefas.
+Execute `node --test tests/*.test.cjs` para verificar o relógio, a conclusão das tarefas e a troca entre personas.
 Na interface, percorra as seis etapas e confira o guia ao concluir sem registro ou com texto, áudio ou foto.
 Os botões usados e substituídos permanecem visíveis e desativados; escreva "tarefas" para acessar as outras tarefas abertas, inclusive durante uma conclusão.
 Ao selecionar outra tarefa, o registro de conclusão ainda não enviado é descartado.
