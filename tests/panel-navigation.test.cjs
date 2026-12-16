@@ -59,7 +59,12 @@ function setup() {
       },
       clearTimeout: (id) => timers.delete(id),
    });
-   for (const file of ["engine.js", "data.js", "panel-navigation.js"]) {
+   for (const file of [
+      "engine.js",
+      "condo-settings.js",
+      "data.js",
+      "panel-navigation.js",
+   ]) {
       vm.runInContext(
          fs.readFileSync(path.join(__dirname, "../js", file), "utf8"),
          context,
@@ -69,7 +74,7 @@ function setup() {
    vm.runInContext(
       source.replace(
          'document.addEventListener("DOMContentLoaded", init);',
-         "window.testUi = { boot, restart, dispatch, switchTab, goStep, navigatePanel, onPanelClick, dismissPanelAccount, renderPanel, handoff, toast, state: () => S, ui: () => ui }; render = () => { renderPanel(); renderExplain(); }; renderHandoff = () => {};",
+         "window.testUi = { boot, restart, dispatch, switchTab, goStep, navigatePanel, onPanelClick, onCondoInput, onCondoSubmit, onCondoKeydown, dismissPanelAccount, renderPanel, handoff, toast, state: () => S, ui: () => ui }; render = () => { renderPanel(); renderExplain(); }; renderHandoff = () => {};",
       ),
       context,
    );
@@ -118,6 +123,7 @@ function setup() {
       open,
       storageReads,
       html: () => document.querySelector("#panel").innerHTML,
+      header: () => document.querySelector(".browser-url").textContent,
       guide: () => document.querySelector("#explain").innerHTML,
       timers,
       focused: () => focused,
@@ -179,6 +185,7 @@ for (const [page, title] of Object.entries({
             new RegExp('data-condo-page="' + page + '" aria-current="page"'),
          );
          assert.equal((html().match(/aria-current="page"/g) || []).length, 1);
+         assert.doesNotMatch(html(), /class="back"/);
          assert.match(guide(), new RegExp("Condomínio · " + title));
          assert.doesNotMatch(guide(), /data-action="next_day"/);
          assert.equal(JSON.stringify(api.state()), state);
@@ -202,6 +209,7 @@ test("Perfil mostra somente os dados e a saída, com retorno à lista filtrada",
 
    assert.match(html(), /<h3>Dados do perfil<\/h3>/);
    assert.match(html(), /Perfil de acesso/);
+   assert.doesNotMatch(html(), /class="back"/);
    assert.match(html(), /data-panel-logout>Sair/);
    assert.match(html(), /data-nav="perfil" aria-current="page"/);
    assert.doesNotMatch(html(), /Alterar senha|Segurança|type="password"|<form/);
@@ -258,6 +266,7 @@ test("detalhe e retorno continuam funcionando depois de consultar o condomínio"
    assert.equal(api.ui().panel.view, "case");
    assert.equal(api.ui().panel.num, 124);
    assert.match(html(), /#124/);
+   assert.match(html(), /class="back" data-back>← Solicitações/);
    click("data-back");
    assert.equal(api.ui().panel.view, "list");
    assert.equal(api.ui().panel.filter, "todos");
@@ -463,4 +472,223 @@ test("trocar de persona ou recolher o menu móvel fecha Minha conta", () => {
    click("data-panel-menu");
    assert.equal(api.ui().panel.accountOpen, false);
    assert.equal(api.ui().panel.menuOpen, false);
+});
+
+function editCondo(context, values) {
+   context.click("data-condo-page", "geral");
+   context.click("data-condo-edit");
+   for (const [name, value] of Object.entries(values)) {
+      context.api.onCondoInput({
+         target: { name, value, closest: () => ({}) },
+      });
+   }
+}
+
+function saveCondo(context) {
+   context.api.onCondoSubmit({
+      target: { matches: () => true },
+      preventDefault() {},
+   });
+}
+
+test("salva Dados gerais e atualiza sidebar, cabeçalho e Perfil sem avançar a conversa", () => {
+   const context = setup();
+   const { D, api, html, click, storageReads } = context;
+   const state = JSON.stringify(api.state());
+   editCondo(context, {
+      nome: "  Condomínio Ipê  ",
+      cidade: "Campinas",
+      uf: "SP",
+      cep: "13000-000",
+      numero: "s/n",
+   });
+
+   saveCondo(context);
+
+   assert.equal(D.CONDO.nome, "Condomínio Ipê");
+   assert.match(html(), /Dados do condomínio atualizados/);
+   assert.match(html(), /Condomínio Ipê/);
+   assert.equal(context.header(), "Painel Dômio · Condomínio Ipê");
+   assert.match(html(), /13000-000/);
+   assert.equal(JSON.stringify(api.state()), state);
+   click("data-nav", "perfil");
+   assert.match(html(), /Condomínio Ipê/);
+   assert.match(html(), /Campinas/);
+   assert.deepEqual(storageReads, ["domio-guia"]);
+});
+
+test("erros de edição preservam rascunho, focam o primeiro campo e não alteram o cadastro", () => {
+   const context = setup();
+   const { D, api, html, focused } = context;
+   const initial = JSON.stringify(D.CONDO);
+   editCondo(context, { nome: " ", cep: "123" });
+
+   saveCondo(context);
+
+   assert.match(html(), /aria-invalid="true"/);
+   assert.match(html(), /Preencha nome do condomínio/);
+   assert.equal(focused(), "#panel #condo-nome");
+   assert.equal(D.condoSettings.draft.cep, "123");
+   assert.equal(JSON.stringify(D.CONDO), initial);
+   api.onCondoInput({
+      target: { name: "nome", value: "Residencial Ipê", closest: () => ({}) },
+   });
+   api.onCondoInput({
+      target: { name: "cep", value: "", closest: () => ({}) },
+   });
+   saveCondo(context);
+   assert.equal(D.CONDO.nome, "Residencial Ipê");
+});
+
+test("cancelar edição descarta o rascunho sem abrir a confirmação de navegação", () => {
+   const context = setup();
+   const { D, click, html } = context;
+   const initial = JSON.stringify(D.CONDO);
+   editCondo(context, { nome: "Outro condomínio" });
+
+   click("data-condo-cancel");
+
+   assert.equal(D.condoSettings.draft, null);
+   assert.equal(JSON.stringify(D.CONDO), initial);
+   assert.doesNotMatch(html(), /role="alertdialog"/);
+   assert.match(html(), /Editar dados/);
+});
+
+for (const destination of [
+   "pedidos",
+   "perfil",
+   "unidades",
+   "persona",
+   "sair",
+]) {
+   test(
+      "protege alterações ao navegar para " +
+         destination +
+         " e permite descartar",
+      () => {
+         const context = setup();
+         const { D, api, click, html } = context;
+         editCondo(context, { nome: "Condomínio Ipê" });
+         const initial = JSON.stringify(D.CONDO);
+         const leave = () => {
+            if (destination === "persona") {
+               api.switchTab("fernanda");
+            } else if (destination === "sair") {
+               click("data-panel-logout");
+            } else if (destination === "unidades") {
+               click("data-condo-page", "unidades");
+            } else {
+               click("data-nav", destination);
+            }
+         };
+
+         leave();
+
+         assert.match(html(), /role="alertdialog"/);
+         assert.equal(api.ui().tab, "ricardo");
+         assert.equal(D.condoSettings.draft.nome, "Condomínio Ipê");
+         click("data-condo-stay");
+         assert.doesNotMatch(html(), /role="alertdialog"/);
+         assert.equal(D.condoSettings.draft.nome, "Condomínio Ipê");
+         leave();
+         click("data-condo-discard");
+         assert.equal(D.condoSettings.draft, null);
+         assert.equal(JSON.stringify(D.CONDO), initial);
+         if (destination === "persona") {
+            assert.equal(api.ui().tab, "fernanda");
+         } else if (destination === "sair") {
+            assert.match(html(), /Você saiu do painel/);
+         } else if (destination === "unidades") {
+            assert.equal(api.ui().panel.page, "unidades");
+         } else {
+            assert.equal(api.ui().panel.section, destination);
+         }
+      },
+   );
+}
+
+test("Esc mantém a edição e navegação sem alterações sai sem diálogo", () => {
+   const context = setup();
+   const { D, api, click, html, focused } = context;
+   editCondo(context, { nome: "Condomínio Ipê" });
+   click("data-nav", "perfil");
+
+   api.onCondoKeydown({ key: "Escape", preventDefault() {} });
+
+   assert.doesNotMatch(html(), /role="alertdialog"/);
+   assert.equal(D.condoSettings.draft.nome, "Condomínio Ipê");
+   assert.equal(focused(), "#panel #condo-nome");
+   click("data-condo-cancel");
+   click("data-condo-edit");
+   click("data-nav", "perfil");
+   assert.equal(api.ui().panel.section, "perfil");
+   assert.equal(D.condoSettings.draft, null);
+});
+
+test("dados salvos resistem à navegação e ao retorno de etapa; Recomeçar restaura a base", () => {
+   const context = setup();
+   const { D, api, open, click } = context;
+   open();
+   api.switchTab("ricardo");
+   editCondo(context, { nome: "Condomínio Ipê" });
+   saveCondo(context);
+
+   api.goStep(1);
+
+   assert.equal(D.CONDO.nome, "Condomínio Ipê");
+   api.switchTab("ricardo");
+   click("data-panel-logout");
+   click("data-panel-login");
+   assert.equal(D.CONDO.nome, "Condomínio Ipê");
+   api.restart();
+   assert.equal(D.CONDO.nome, "Residencial Parque das Acácias");
+   assert.equal(D.condoSettings.draft, null);
+});
+
+test("rever uma etapa também protege o rascunho e permite descartá-lo", () => {
+   const context = setup();
+   const { D, api, open, click, html } = context;
+   open();
+   api.switchTab("ricardo");
+   editCondo(context, { nome: "Condomínio Ipê" });
+
+   api.goStep(1);
+
+   assert.match(html(), /role="alertdialog"/);
+   assert.equal(api.ui().step, 2);
+   click("data-condo-discard");
+   assert.equal(api.ui().step, 1);
+   assert.equal(D.CONDO.nome, "Residencial Parque das Acácias");
+});
+
+test("redesenhar o painel mantém o texto digitado e escapa o conteúdo salvo", () => {
+   const context = setup();
+   const { D, api, html } = context;
+   const name = '<img src=x onerror="alert(1)">';
+   editCondo(context, { nome: name });
+
+   api.renderPanel();
+
+   assert.equal(D.condoSettings.draft.nome, name);
+   assert.match(html(), /&lt;img src=x/);
+   saveCondo(context);
+   assert.match(html(), /&lt;img src=x/);
+   assert.doesNotMatch(html(), /<img src=x/);
+   assert.equal(context.header(), "Painel Dômio · " + name);
+});
+
+test("Dados gerais não oferece nem salva Complemento na consulta ou na edição", () => {
+   const context = setup();
+   const { D, click, html } = context;
+   click("data-condo-page", "geral");
+   assert.doesNotMatch(html(), /Complemento|condo-complemento/);
+
+   editCondo(context, { nome: "Condomínio Ipê", complemento: "Bloco térreo" });
+
+   assert.doesNotMatch(html(), /Complemento|condo-complemento/);
+   assert.equal(Object.hasOwn(D.condoSettings.draft, "complemento"), false);
+   saveCondo(context);
+   assert.equal(D.CONDO.nome, "Condomínio Ipê");
+   assert.equal(Object.hasOwn(D.CONDO, "complemento"), false);
+   assert.doesNotMatch(html(), /Complemento|condo-complemento/);
 });

@@ -23,7 +23,12 @@ function setup() {
       },
       localStorage: { getItem: () => null },
    });
-   for (const file of ["engine.js", "data.js", "panel-navigation.js"]) {
+   for (const file of [
+      "engine.js",
+      "condo-settings.js",
+      "data.js",
+      "panel-navigation.js",
+   ]) {
       vm.runInContext(
          fs.readFileSync(path.join(__dirname, "../js", file), "utf8"),
          context,

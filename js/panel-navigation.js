@@ -118,6 +118,115 @@
          );
       }
 
+      function panelGeneral(P) {
+         const settings = D.condoSettings;
+         const draft = settings.draft;
+         const feedback = P.notice
+            ? '<p class="p-feedback" role="status">' + esc(P.notice) + "</p>"
+            : "";
+         const totals =
+            '<div class="card"><h3>Estrutura do condomínio</h3><dl class="facts">' +
+            fact("Torres informadas", D.CONDO.torres) +
+            fact("Unidades informadas", D.CONDO.unidades) +
+            '</dl><p class="p-description">Consulte a seção Unidades para ver as informações da estrutura.</p></div>';
+         if (!draft) {
+            return (
+               feedback +
+               '<div class="card"><div class="p-card-heading"><h3>' +
+               esc(D.CONDO.nome) +
+               '</h3><button class="btn btn-primary p-edit-data" data-condo-edit>Editar dados</button></div><dl class="facts">' +
+               Object.entries(settings.fields)
+                  .filter(([key]) => key !== "nome")
+                  .map(([key, field]) =>
+                     fact(
+                        field.label,
+                        esc(
+                           (key === "cep"
+                              ? settings.formatCep(D.CONDO[key])
+                              : D.CONDO[key]) || "Não informado",
+                        ),
+                     ),
+                  )
+                  .join("") +
+               "</dl></div>" +
+               totals
+            );
+         }
+         const controls = Object.entries(settings.fields)
+            .map(([key, field]) => {
+               const error = settings.errors[key];
+               const attributes =
+                  ' id="condo-' +
+                  key +
+                  '" name="' +
+                  key +
+                  '"' +
+                  (field.required ? " required" : "") +
+                  (error
+                     ? ' aria-invalid="true" aria-describedby="condo-error-' +
+                       key +
+                       '"'
+                     : "");
+               const control =
+                  key === "uf"
+                     ? "<select" +
+                       attributes +
+                       '><option value="">Selecione</option>' +
+                       settings.ufs
+                          .map(
+                             (uf) =>
+                                '<option value="' +
+                                uf +
+                                '"' +
+                                (draft.uf === uf ? " selected" : "") +
+                                ">" +
+                                uf +
+                                "</option>",
+                          )
+                          .join("") +
+                       "</select>"
+                     : '<input type="text"' +
+                       attributes +
+                       (field.max ? ' maxlength="' + field.max + '"' : "") +
+                       (key === "cep"
+                          ? ' inputmode="numeric" autocomplete="postal-code"'
+                          : "") +
+                       ' value="' +
+                       esc(
+                          key === "cep"
+                             ? settings.formatCep(draft[key])
+                             : draft[key],
+                       ) +
+                       '">';
+               return (
+                  '<div class="p-field"><label for="condo-' +
+                  key +
+                  '">' +
+                  field.label +
+                  (field.required
+                     ? ' <span aria-hidden="true">*</span>'
+                     : " <small>(opcional)</small>") +
+                  "</label>" +
+                  control +
+                  (error
+                     ? '<p class="p-field-error" id="condo-error-' +
+                       key +
+                       '">' +
+                       esc(error) +
+                       "</p>"
+                     : "") +
+                  "</div>"
+               );
+            })
+            .join("");
+         return (
+            '<form class="card p-condo-form" data-condo-form novalidate><h3>Editar dados do condomínio</h3><p class="p-description">Os campos com * são obrigatórios.</p><div class="p-fields">' +
+            controls +
+            '</div><div class="p-form-actions"><button class="btn btn-ghost" type="button" data-condo-cancel>Cancelar</button><button class="btn btn-primary" type="submit">Salvar alterações</button></div></form>' +
+            totals
+         );
+      }
+
       function panelCondo(P) {
          const key = P.page || "geral";
          const page = CONDO_PAGES[key] || CONDO_PAGES.geral;
@@ -148,14 +257,7 @@
                )
                .join("");
          } else {
-            content =
-               '<div class="card"><h3>' +
-               esc(D.CONDO.nome) +
-               '</h3><dl class="facts">' +
-               fact("Cidade", esc(D.CONDO.cidade)) +
-               fact("Torres", D.CONDO.torres) +
-               fact("Unidades", D.CONDO.unidades) +
-               "</dl></div>";
+            content = panelGeneral(P);
          }
          return (
             '<div class="p-h"><h2>Condomínio · ' +
@@ -164,7 +266,7 @@
             page.description +
             '</p><div class="p-admin-content">' +
             content +
-            '</div><button class="back" data-nav="pedidos">← Voltar para Solicitações</button>'
+            "</div>"
          );
       }
 
@@ -175,7 +277,7 @@
             fact("Condomínio", esc(D.CONDO.nome)) +
             fact("Cidade", esc(D.CONDO.cidade)) +
             "</dl></div>" +
-            '<div class="p-profile-actions"><button class="back" data-nav="pedidos">← Voltar para Solicitações</button>' +
+            '<div class="p-profile-actions">' +
             '<button class="btn btn-ghost" data-panel-logout>Sair</button></div>'
          );
       }
@@ -200,7 +302,10 @@
             return {
                title: "Condomínio · " + page.title,
                why: page.description,
-               todo: "Use o menu de <b>Condomínio</b> para consultar Dados gerais, Unidades, Moradores ou Equipe. Para acompanhar os atendimentos, volte a <b>Solicitações</b>.",
+               todo:
+                  P.page === "geral" && D.condoSettings.draft
+                     ? "Edite os dados e escolha <b>Salvar alterações</b> ou <b>Cancelar</b>."
+                     : "Use o menu de <b>Condomínio</b> para consultar Dados gerais, Unidades, Moradores ou Equipe. Para acompanhar os atendimentos, volte a <b>Solicitações</b>.",
             };
          }
          return null;

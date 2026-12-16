@@ -34,6 +34,8 @@
    let S; // estado da simulação
    let ui; // estado da interface
    let snaps; // estado no início de cada etapa (para voltar no tempo)
+   let pendingCondoNavigation = null;
+   let condoNoticeTimer = null;
    let panelSignedIn = true; // acesso local, independente das etapas da conversa
    const PERSONA_DELAY = 4000;
    let transitionTimer = null;
@@ -54,6 +56,12 @@
    }
    function boot() {
       cancelTransition();
+      if (condoNoticeTimer !== null) {
+         clearTimeout(condoNoticeTimer);
+         condoNoticeTimer = null;
+      }
+      D.condoSettings.reset();
+      pendingCondoNavigation = null;
       S = D.initialState();
       panelSignedIn = true;
       ui = {
@@ -444,6 +452,9 @@
    function goStep(k) {
       if (!snaps[k] || (k === ui.step && !ui.transition)) {
          return;
+      }
+      if (D.condoSettings.draft) {
+         return requestCondoLeave(() => goStep(k));
       }
       cancelTransition();
       S = clone(snaps[k]);
@@ -1600,6 +1611,7 @@
 
    function renderPanel() {
       const el = $("#panel");
+      $(".browser-url").textContent = "Painel Dômio · " + D.CONDO.nome;
       const main = el.querySelector(".p-main");
       const scroll = main ? main.scrollTop : 0;
       const navigation = el.querySelector(".p-nav-scroll");
@@ -1633,10 +1645,121 @@
                   "</button>",
             )
             .join("") +
-         "</div>";
+         "</div>" +
+         (pendingCondoNavigation
+            ? '<div class="p-discard-backdrop"><div class="card p-discard-dialog" role="alertdialog" aria-modal="true" aria-labelledby="condo-discard-title"><h3 id="condo-discard-title">Descartar alterações?</h3><p>Você tem alterações que ainda não foram salvas.</p><div class="p-form-actions"><button class="btn btn-primary" data-condo-stay>Continuar editando</button><button class="btn btn-ghost" data-condo-discard>Descartar alterações</button></div></div></div>'
+            : "");
       if (ui.panel.keepScroll) el.querySelector(".p-main").scrollTop = scroll;
       el.querySelector(".p-nav-scroll").scrollTop = navScroll;
       ui.panel.keepScroll = true;
+   }
+
+   function requestCondoLeave(action) {
+      cancelTransition();
+      if (!D.condoSettings.dirty()) {
+         D.condoSettings.cancel();
+         action();
+         return;
+      }
+      pendingCondoNavigation = action;
+      renderPanel();
+      $("[data-condo-stay]", $("#panel"))?.focus();
+   }
+
+   function onCondoInput(e) {
+      const input = e.target;
+      if (!panelSignedIn || !input.closest("[data-condo-form]")) {
+         return;
+      }
+      if (input.name === "cep" && /^\d{0,8}$/.test(input.value)) {
+         input.value = input.value.replace(/^(\d{5})(\d+)/, "$1-$2");
+      }
+      D.condoSettings.update(input.name, input.value);
+   }
+
+   function onCondoSubmit(e) {
+      if (!e.target.matches("[data-condo-form]")) {
+         return;
+      }
+      e.preventDefault();
+      if (!panelSignedIn || pendingCondoNavigation || !D.condoSettings.draft) {
+         return;
+      }
+      cancelTransition();
+      if (!D.condoSettings.save()) {
+         renderPanel();
+         const key = Object.keys(D.condoSettings.errors)[0];
+         $("#condo-" + key, $("#panel"))?.focus();
+         return;
+      }
+      if (condoNoticeTimer !== null) {
+         clearTimeout(condoNoticeTimer);
+      }
+      ui.panel.notice = "Dados do condomínio atualizados.";
+      render();
+      condoNoticeTimer = setTimeout(() => {
+         condoNoticeTimer = null;
+         if (ui.panel.notice) {
+            ui.panel.notice = null;
+            renderPanel();
+         }
+      }, 4000);
+   }
+
+   function onCondoClick(e) {
+      const t = (selector) => e.target.closest(selector);
+      if (pendingCondoNavigation) {
+         if (t("[data-condo-stay]")) {
+            pendingCondoNavigation = null;
+            renderPanel();
+            $("#condo-nome", $("#panel"))?.focus();
+         } else if (t("[data-condo-discard]")) {
+            const action = pendingCondoNavigation;
+            pendingCondoNavigation = null;
+            D.condoSettings.cancel();
+            action();
+         }
+         return true;
+      }
+      if (!panelSignedIn) {
+         return false;
+      }
+      if (t("[data-condo-edit]")) {
+         if (ui.panel.section !== "condominio" || ui.panel.page !== "geral") {
+            return true;
+         }
+         cancelTransition();
+         ui.panel.notice = null;
+         D.condoSettings.begin();
+         render();
+         $("#condo-nome", $("#panel"))?.focus();
+         return true;
+      }
+      if (t("[data-condo-cancel]")) {
+         D.condoSettings.cancel();
+         render();
+         $("[data-condo-edit]", $("#panel"))?.focus();
+         return true;
+      }
+      return false;
+   }
+
+   function onCondoKeydown(e) {
+      if (!pendingCondoNavigation) {
+         return false;
+      }
+      if (e.key === "Escape") {
+         e.preventDefault();
+         pendingCondoNavigation = null;
+         renderPanel();
+         $("#condo-nome", $("#panel"))?.focus();
+      } else if (e.key === "Tab") {
+         e.preventDefault();
+         const stay = $("[data-condo-stay]", $("#panel"));
+         const discard = $("[data-condo-discard]", $("#panel"));
+         (document.activeElement === stay ? discard : stay)?.focus();
+      }
+      return true;
    }
 
    function dismissPanelAccount(e) {
@@ -1675,6 +1798,10 @@
          return true;
       }
       if (t("[data-panel-logout]")) {
+         if (D.condoSettings.draft) {
+            requestCondoLeave(() => onPanelNavigationClick(e));
+            return true;
+         }
          cancelTransition();
          panelSignedIn = false;
          P.menuOpen = false;
@@ -1724,10 +1851,13 @@
       const P = ui.panel;
       const t = (sel) => e.target.closest(sel);
       let b;
-      if (onPanelNavigationClick(e)) {
+      if (onCondoClick(e) || onPanelNavigationClick(e)) {
          return;
       }
       if ((b = t("[data-case]"))) {
+         if (D.condoSettings.draft) {
+            return requestCondoLeave(() => onPanelClick(e));
+         }
          cancelTransition();
          P.section = "pedidos";
          P.menuOpen = false;
@@ -1771,8 +1901,15 @@
       ) {
          return;
       }
+      if (
+         D.condoSettings.draft &&
+         (section !== "condominio" || page !== "geral")
+      ) {
+         return requestCondoLeave(() => navigatePanel(section, page));
+      }
       cancelTransition();
       const P = ui.panel;
+      P.notice = null;
       P.section = section;
       P.accountOpen = false;
       if (section === "condominio") {
@@ -2100,6 +2237,9 @@
       if (!w) {
          return;
       }
+      if (w !== ui.tab && D.condoSettings.draft) {
+         return requestCondoLeave(() => switchTab(w));
+      }
       const hadTransition = !!ui.transition;
       cancelTransition();
       if (w === ui.tab) {
@@ -2123,6 +2263,9 @@
       phoneShell($("#ph-joao"), "joao");
       phoneShell($("#ph-marcos"), "marcos");
       $("#panel").addEventListener("click", onPanelClick);
+      $("#panel").addEventListener("input", onCondoInput);
+      $("#panel").addEventListener("change", onCondoInput);
+      $("#panel").addEventListener("submit", onCondoSubmit);
       document.addEventListener("visibilitychange", onVisibilityChange);
       document.addEventListener("click", (e) => {
          dismissPanelAccount(e);
@@ -2151,11 +2294,14 @@
       });
       $("#fullscreen").addEventListener("click", toggleFullscreen);
       document.addEventListener("keydown", (e) => {
+         if (onCondoKeydown(e)) {
+            return;
+         }
          if (dismissPanelAccount(e)) {
             return;
          }
          if (
-            e.target.closest("input, textarea") ||
+            e.target.closest("input, textarea, select") ||
             e.metaKey ||
             e.ctrlKey ||
             e.altKey

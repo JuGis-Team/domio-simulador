@@ -214,3 +214,105 @@ button.p-user {
       width: min(240px, 100%);
    }
 }
+
+/* Edição dos dados gerais com os controles e tokens do DS Domus. */
+.p-card-heading {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   flex-wrap: wrap;
+   gap: 12px;
+   margin-bottom: 16px;
+}
+.p-card-heading h3 {
+   flex: 1;
+   min-width: 0;
+   margin: 0;
+}
+.p-edit-data {
+   flex: none;
+   padding: 6px 10px;
+   font-size: 12px;
+}
+.p-fields {
+   display: grid;
+   grid-template-columns: repeat(2, minmax(0, 1fr));
+   gap: 16px;
+}
+.p-field {
+   display: grid;
+   align-content: start;
+   gap: 6px;
+}
+.p-field:first-child {
+   grid-column: 1 / -1;
+}
+.p-field label {
+   font-size: 13px;
+   font-weight: 500;
+}
+.p-field small {
+   font-weight: 400;
+   color: var(--muted-foreground);
+}
+.p-field input,
+.p-field select {
+   width: 100%;
+   min-width: 0;
+   min-height: 40px;
+   padding: 8px 12px;
+   font: inherit;
+   font-size: 13px;
+   border: 1px solid var(--border);
+   border-radius: var(--radius-lg);
+   background: var(--background);
+   color: var(--foreground);
+}
+.p-field [aria-invalid="true"] {
+   border-color: var(--destructive);
+}
+.p-condo-form .p-field p.p-field-error {
+   margin: 0;
+   color: var(--destructive);
+   font-size: 12px;
+}
+.p-form-actions {
+   display: flex;
+   flex-wrap: wrap;
+   justify-content: flex-end;
+   gap: 12px;
+   margin-top: 20px;
+}
+.p-feedback {
+   padding: 12px 16px;
+   border: 1px solid var(--border);
+   border-radius: var(--radius-lg);
+   background: var(--accent);
+   color: var(--foreground);
+   margin: 0;
+}
+.p-discard-backdrop {
+   position: absolute;
+   inset: 0;
+   z-index: 10;
+   display: grid;
+   place-items: center;
+   padding: 16px;
+   background: rgba(24, 24, 27, 0.3);
+}
+.p-discard-dialog {
+   width: min(100%, 420px);
+   margin: 0;
+   background: var(--background);
+}
+@media (max-width: 640px) {
+   .p-fields {
+      grid-template-columns: minmax(0, 1fr);
+   }
+}
+
+.p-condo,
+.p-admin-content h3,
+.p-admin-content dd {
+   overflow-wrap: anywhere;
+}

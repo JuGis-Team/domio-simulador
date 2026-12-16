@@ -32,10 +32,11 @@ O Prettier formata os arquivos compatíveis ao salvar, com três espaços por n�
 ## Navegação do painel
 
 - Solicitações mantém a listagem, os filtros e os detalhes. Voltar de Condomínio ou Perfil preserva o filtro selecionado.
-- Condomínio reúne Dados gerais, Unidades, Moradores e Equipe. As telas iniciais são de consulta; os cadastros completos ficam para a próxima etapa. Moradores apresenta apenas Fernanda, sem acrescentar outras personas à conversa.
+- Condomínio reúne Dados gerais, Unidades, Moradores e Equipe. Dados gerais permite editar identificação e endereço, com validação, cancelamento e confirmação antes de descartar alterações ao sair da tela. Os totais de torres e unidades são informativos. As demais telas continuam em consulta. Moradores apresenta apenas Fernanda, sem acrescentar outras personas à conversa.
 - O sidebar separa Solicitações, Encomendas e Relatórios do grupo expansível Condomínio. Encomendas e Relatórios permanecem desativados e identificados como Em breve. No rodapé, Síndico / Minha conta abre Meu perfil e Sair; o menu fecha por clique fora, Esc, escolha de destino ou troca de persona.
 - Perfil apresenta os dados de acesso do síndico e a opção Sair. A saída é local à simulação: oculta o painel e suas notificações, preserva os atendimentos e oferece Entrar novamente. Não há autenticação real.
 - Em telas de até 640 px, o botão Menu dá acesso às mesmas seções e fecha após a escolha de um destino. A navegação manual cancela a troca automática de persona pendente.
+- Os dados gerais salvos ficam em memória e atualizam sidebar, cabeçalho, Perfil, acompanhamento e novas mensagens. O histórico já enviado é preservado. Trocar de tela, sair e entrar no painel ou rever etapas mantém os dados salvos; Recomeçar ou recarregar restaura os dados iniciais. O endereço não utiliza consulta externa de CEP.
 - A navegação e o acesso ao painel ficam somente em memória, sem gravação em localStorage ou sessionStorage. Trocar de persona ou rever uma etapa não desfaz a saída. Recarregar a página ou Recomeçar restaura o acesso inicial. A preferência já existente de recolhimento do guia continua independente desses dados.
 
 ## Validação dos fluxos
@@ -47,7 +48,7 @@ Ao selecionar outra tarefa, o registro de conclusão ainda não enviado é desca
 
 ## Estrutura
 
-`js/engine.js` regras e textos das mensagens · `js/data.js` condomínio, casos e conversas fictícias · `js/ui.js` etapas, eventos e telas das solicitações · `js/panel-navigation.js` sidebar e páginas de Condomínio e Perfil · `css/style.css` estilos gerais e DS Domus · `css/panel-navigation.css` disposição da navegação do painel.
+`js/engine.js` regras e textos das mensagens · `js/condo-settings.js` estado em memória e validações do cadastro · `js/data.js` condomínio, casos e conversas fictícias · `js/ui.js` etapas, eventos e telas das solicitações · `js/panel-navigation.js` sidebar e páginas de Condomínio e Perfil · `css/style.css` estilos gerais e DS Domus · `css/panel-navigation.css` disposição da navegação do painel.
 
 ## Publicação no GitHub Pages
 
