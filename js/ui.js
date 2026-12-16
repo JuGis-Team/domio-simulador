@@ -64,6 +64,7 @@
       D.condoSettings.reset();
       D.unitSettings.reset();
       D.residentSettings.reset();
+      D.staffSettings.reset();
       pendingCondoNavigation = null;
       S = D.initialState();
       panelSignedIn = true;
@@ -1714,6 +1715,9 @@
    }
 
    function panelSettings() {
+      if (D.staffSettings.draft) {
+         return D.staffSettings;
+      }
       if (D.residentSettings.draft) {
          return D.residentSettings;
       }
@@ -1722,11 +1726,13 @@
 
    function focusPanelDraft() {
       $(
-         D.residentSettings.draft
-            ? "#resident-nome"
-            : D.unitSettings.draft
-              ? "#unit-identificacao"
-              : "#condo-nome",
+         D.staffSettings.draft
+            ? "#staff-nome"
+            : D.residentSettings.draft
+              ? "#resident-nome"
+              : D.unitSettings.draft
+                ? "#unit-identificacao"
+                : "#condo-nome",
          $("#panel"),
       )?.focus();
    }
@@ -1753,6 +1759,10 @@
             input.value = input.value.replace(/^(\d{5})(\d+)/, "$1-$2");
          }
          D.condoSettings.update(input.name, input.value);
+         return;
+      }
+      if (input.closest("[data-staff-form]")) {
+         D.staffSettings.update(input.name, input.value);
          return;
       }
       if (input.closest("[data-resident-form]")) {
@@ -1810,6 +1820,28 @@
    }
 
    function onCondoSubmit(e) {
+      if (D.staffSettings.draft && e.target.matches("[data-staff-form]")) {
+         e.preventDefault();
+         if (!panelSignedIn || pendingCondoNavigation) {
+            return;
+         }
+         cancelTransition();
+         const editing = !!D.staffSettings.draft.id;
+         if (!D.staffSettings.save()) {
+            renderPanel();
+            $(
+               "#staff-" + Object.keys(D.staffSettings.errors)[0],
+               $("#panel"),
+            )?.focus();
+            return;
+         }
+         ui.panel.keepScroll = false;
+         render();
+         showPanelNotice(
+            editing ? "Profissional atualizado." : "Profissional cadastrado.",
+         );
+         return;
+      }
       if (
          D.residentSettings.draft &&
          e.target.matches("[data-resident-form]")
@@ -1892,6 +1924,24 @@
       }
       if (!panelSignedIn) {
          return false;
+      }
+      if (ui.panel.section === "condominio" && ui.panel.page === "equipe") {
+         const edit = t("[data-staff-edit]");
+         if ((t("[data-staff-new]") || edit) && !D.staffSettings.draft) {
+            cancelTransition();
+            if (D.staffSettings.begin(edit ? edit.dataset.staffEdit : null)) {
+               ui.panel.keepScroll = false;
+               render();
+               focusPanelDraft();
+            }
+            return true;
+         }
+         if (t("[data-staff-cancel]")) {
+            D.staffSettings.cancel();
+            render();
+            $("[data-staff-new]", $("#panel"))?.focus();
+            return true;
+         }
       }
       if (ui.panel.section === "condominio" && ui.panel.page === "moradores") {
          const edit = t("[data-resident-edit]");
@@ -2110,7 +2160,8 @@
       }
       if (
          panelSettings().draft &&
-         (D.residentSettings.draft ||
+         (D.staffSettings.draft ||
+            D.residentSettings.draft ||
             D.unitSettings.draft ||
             section !== "condominio" ||
             page !== "geral")

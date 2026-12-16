@@ -42,6 +42,7 @@ function setup() {
       "data.js",
       "unit-settings.js",
       "resident-settings.js",
+      "staff-settings.js",
       "panel-fields.js",
       "panel-select.js",
       "panel-navigation.js",

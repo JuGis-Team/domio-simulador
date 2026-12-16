@@ -81,6 +81,7 @@ function setup() {
       "data.js",
       "unit-settings.js",
       "resident-settings.js",
+      "staff-settings.js",
       "panel-fields.js",
       "panel-select.js",
       "panel-navigation.js",
@@ -1265,4 +1266,243 @@ test("Moradores escapa dados externos e não acrescenta personas ao cadastrar", 
    assert.match(html(), /&lt;img src=&quot;x&quot;&gt;/);
    assert.doesNotMatch(html(), /<img src="x">/);
    assert.equal(Object.keys(api.state().chats).join(","), chats);
+});
+
+function editStaff(context, values, id = "joao") {
+   context.click("data-condo-page", "equipe");
+   context.click("data-staff-edit", id);
+   for (const [name, value] of Object.entries(values)) {
+      context.api.onCondoInput({
+         target: {
+            name,
+            value,
+            closest: (selector) =>
+               selector === "[data-staff-form]" ? {} : null,
+         },
+      });
+   }
+}
+function saveStaff(context) {
+   context.api.onCondoSubmit({
+      target: { matches: (selector) => selector === "[data-staff-form]" },
+      preventDefault() {},
+   });
+}
+
+test("Equipe lista dois profissionais e edita sem botão de voltar nem campos de acesso", () => {
+   const context = setup();
+   const { D, api, click, html, notice, storageReads } = context;
+   click("data-condo-page", "equipe");
+   assert.equal((html().match(/data-staff-edit=/g) || []).length, 2);
+   assert.match(html(), /João/);
+   assert.match(html(), /Marcos/);
+   const state = JSON.stringify(api.state());
+   const operational = JSON.stringify({ staff: D.STAFF, route: D.ROUTE });
+   editStaff(context, {
+      nome: "João atualizado",
+      whatsapp: "(11) 99999-1234",
+      email: "joao@example.test",
+   });
+   assert.doesNotMatch(
+      html(),
+      /Voltar para|data-staff-back|name="cargo"|name="area"|password|Permissões/,
+   );
+   assert.match(html(), /<dd>Zelador/);
+
+   saveStaff(context);
+
+   assert.equal(D.staffSettings.professionals[0].nome, "João atualizado");
+   assert.match(html(), /João atualizado/);
+   assert.match(notice(), /Profissional atualizado/);
+   assert.equal(JSON.stringify(api.state()), state);
+   assert.equal(
+      JSON.stringify({ staff: D.STAFF, route: D.ROUTE }),
+      operational,
+   );
+   assert.deepEqual(storageReads, ["domio-guia"]);
+});
+
+test("Equipe mantém o rascunho inválido e Cancelar preserva os dados salvos", () => {
+   const context = setup();
+   const { D, click, html, focused } = context;
+   const initial = JSON.stringify(D.staffSettings.professionals);
+   editStaff(context, { nome: "", email: "inválido" });
+
+   saveStaff(context);
+
+   assert.match(html(), /aria-invalid="true"/);
+   assert.equal(focused(), "#panel #staff-nome");
+   assert.equal(D.staffSettings.draft.email, "inválido");
+   click("data-staff-cancel");
+   assert.equal(D.staffSettings.draft, null);
+   assert.equal(JSON.stringify(D.staffSettings.professionals), initial);
+   assert.equal((html().match(/data-staff-edit=/g) || []).length, 2);
+});
+
+for (const destination of ["sidebar", "persona", "sair", "etapa"]) {
+   test("Equipe protege o rascunho ao sair por " + destination, () => {
+      const context = setup();
+      const { D, api, open, click, html } = context;
+      if (destination === "etapa") {
+         open();
+         api.switchTab("ricardo");
+      }
+      editStaff(context, { nome: "Não salvar" });
+      const leave = () => {
+         if (destination === "sidebar") {
+            click("data-condo-page", "moradores");
+         } else if (destination === "persona") {
+            api.switchTab("fernanda");
+         } else if (destination === "sair") {
+            click("data-panel-logout");
+         } else {
+            api.goStep(1);
+         }
+      };
+
+      leave();
+
+      assert.match(html(), /role="alertdialog"/);
+      click("data-condo-stay");
+      assert.equal(D.staffSettings.draft.nome, "Não salvar");
+      leave();
+      click("data-condo-discard");
+      assert.equal(D.staffSettings.draft, null);
+      assert.equal(D.staffSettings.professionals[0].nome, "João");
+   });
+}
+
+test("Equipe salva em memória, mantém dados ao rever etapa e restaura ao Recomeçar", () => {
+   const context = setup();
+   const { D, api, open } = context;
+   open();
+   api.switchTab("ricardo");
+   editStaff(context, { nome: "João atualizado" });
+   saveStaff(context);
+
+   api.goStep(1);
+
+   assert.equal(D.staffSettings.professionals[0].nome, "João atualizado");
+   api.restart();
+   assert.equal(D.staffSettings.professionals[0].nome, "João");
+});
+
+function newStaff(context, values) {
+   context.click("data-condo-page", "equipe");
+   context.click("data-staff-new");
+   for (const [name, value] of Object.entries(values)) {
+      context.api.onCondoInput({
+         target: {
+            name,
+            value,
+            closest: (selector) =>
+               selector === "[data-staff-form]" ? {} : null,
+         },
+      });
+   }
+}
+
+test("cadastra profissional administrativo sem criar persona ou responsável interativo", () => {
+   const context = setup();
+   const { D, api, click, html, notice, storageReads } = context;
+   const state = JSON.stringify(api.state());
+   const operational = JSON.stringify({ staff: D.STAFF, route: D.ROUTE });
+   newStaff(context, {
+      nome: "Carla",
+      cargo: "Limpeza",
+      email: "carla@example.test",
+   });
+   assert.match(html(), /Novo profissional/);
+   assert.match(context.guide(), /Cadastrar profissional/);
+   assert.match(html(), /name="cargo"/);
+   assert.doesNotMatch(html(), /Voltar para|password/);
+
+   saveStaff(context);
+
+   const person = D.staffSettings.professionals.at(-1);
+   assert.equal(D.staffSettings.professionals.length, 3);
+   assert.match(html(), /Carla/);
+   assert.match(html(), /Cadastro administrativo/);
+   assert.match(notice(), /Profissional cadastrado/);
+   assert.equal(JSON.stringify(api.state()), state);
+   assert.equal(
+      JSON.stringify({ staff: D.STAFF, route: D.ROUTE }),
+      operational,
+   );
+   click("data-case", "127");
+   assert.doesNotMatch(html(), new RegExp('data-resp="' + person.id + '"'));
+   assert.deepEqual(storageReads, ["domio-guia"]);
+   click("data-condo-page", "equipe");
+   click("data-staff-edit", person.id);
+   assert.match(html(), /name="cargo"/);
+   api.onCondoInput({
+      target: {
+         name: "cargo",
+         value: "Supervisora",
+         closest: (selector) => (selector === "[data-staff-form]" ? {} : null),
+      },
+   });
+   saveStaff(context);
+   assert.equal(D.staffSettings.professionals.length, 3);
+   assert.equal(D.staffSettings.professionals.at(-1).cargo, "Supervisora");
+});
+
+test("novo profissional inválido mantém preenchimento e Cancelar não cria registro", () => {
+   const context = setup();
+   const { D, click, html, focused } = context;
+   newStaff(context, { nome: "Carla", cargo: "" });
+
+   saveStaff(context);
+
+   assert.match(html(), /aria-invalid="true"/);
+   assert.equal(focused(), "#panel #staff-cargo");
+   assert.equal(D.staffSettings.draft.nome, "Carla");
+   click("data-staff-cancel");
+   assert.equal(D.staffSettings.professionals.length, 2);
+   assert.equal(D.staffSettings.draft, null);
+   assert.match(html(), /data-staff-new/);
+});
+
+for (const action of ["sidebar", "persona", "sair"]) {
+   test("protege novo cadastro administrativo ao sair por " + action, () => {
+      const context = setup();
+      const { D, api, click, html } = context;
+      newStaff(context, { nome: "Carla", cargo: "Limpeza" });
+      const leave = () => {
+         if (action === "sidebar") {
+            click("data-condo-page", "geral");
+         } else if (action === "persona") {
+            api.switchTab("fernanda");
+         } else {
+            click("data-panel-logout");
+         }
+      };
+
+      leave();
+
+      assert.match(html(), /role="alertdialog"/);
+      click("data-condo-stay");
+      assert.equal(D.staffSettings.draft.nome, "Carla");
+      leave();
+      click("data-condo-discard");
+      assert.equal(D.staffSettings.professionals.length, 2);
+      assert.equal(D.staffSettings.draft, null);
+   });
+}
+
+test("novo cadastro salvo fica em memória ao navegar e é removido ao Recomeçar", () => {
+   const context = setup();
+   const { D, api, click, open } = context;
+   open();
+   api.switchTab("ricardo");
+   newStaff(context, { nome: "Carla", cargo: "Limpeza" });
+   saveStaff(context);
+   click("data-panel-logout");
+   click("data-panel-login");
+
+   api.goStep(1);
+
+   assert.equal(D.staffSettings.professionals.length, 3);
+   api.restart();
+   assert.equal(D.staffSettings.professionals.length, 2);
 });

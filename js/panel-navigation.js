@@ -370,6 +370,77 @@
          );
       }
 
+      function panelStaff() {
+         const settings = D.staffSettings;
+         const draft = settings.draft;
+         if (draft) {
+            const role = D.STAFF[draft.id];
+            const controls = Object.entries(settings.fields)
+               .filter(([key]) => key !== "cargo" || !role)
+               .map(([key, definition]) =>
+                  fields.field({
+                     id: "staff-" + key,
+                     name: key,
+                     ...definition,
+                     value: draft[key],
+                     error: settings.errors[key],
+                     type:
+                        key === "email"
+                           ? "email"
+                           : key === "whatsapp"
+                             ? "tel"
+                             : "text",
+                  }),
+               )
+               .join("");
+            return (
+               '<form class="card p-condo-form" data-staff-form novalidate><h3>' +
+               (draft.id ? "Editar profissional" : "Novo profissional") +
+               "</h3>" +
+               (role
+                  ? '<dl class="facts">' +
+                    fact("Cargo", esc(role.label)) +
+                    fact("Área", esc(cap(role.area))) +
+                    "</dl>"
+                  : '<p class="p-description">Este profissional ficará apenas no cadastro da equipe.</p>') +
+               '<p class="p-description">Os campos com * são obrigatórios. Use apenas dados fictícios.</p><div class="p-fields">' +
+               controls +
+               '</div><div class="p-form-actions"><button class="btn btn-ghost" type="button" data-staff-cancel>Cancelar</button><button class="btn btn-primary" type="submit">' +
+               (draft.id ? "Salvar alterações" : "Cadastrar profissional") +
+               "</button></div></form>"
+            );
+         }
+         const rows = settings.professionals
+            .map(
+               (person) =>
+                  '<tr><th scope="row">' +
+                  esc(D.STAFF[person.id]?.label || person.cargo) +
+                  (D.STAFF[person.id]
+                     ? ""
+                     : '<br><small class="p-description">Cadastro administrativo</small>') +
+                  "</th><td>" +
+                  esc(person.nome) +
+                  "</td><td>" +
+                  esc(
+                     D.residentSettings.formatWhatsapp(person.whatsapp) ||
+                        "Não informado",
+                  ) +
+                  "</td><td>" +
+                  esc(person.email || "Não informado") +
+                  '</td><td><button class="btn btn-ghost p-edit-data" data-staff-edit="' +
+                  person.id +
+                  '" aria-label="Editar profissional ' +
+                  esc(person.nome) +
+                  '">Editar</button></td></tr>',
+            )
+            .join("");
+         return (
+            '<div class="card"><div class="p-card-heading"><h3>Profissionais da equipe</h3><button class="btn btn-primary p-edit-data" data-staff-new>Cadastrar profissional</button></div><div class="p-unit-table"><table><caption>Profissionais do condomínio</caption><thead><tr><th scope="col">Cargo</th><th scope="col">Nome</th><th scope="col">WhatsApp</th><th scope="col">E-mail</th><th scope="col">Ações</th></tr></thead><tbody>' +
+            rows +
+            "</tbody></table></div></div>"
+         );
+      }
+
       function panelCondo(P) {
          const key = P.page || "geral";
          const page = CONDO_PAGES[key] || CONDO_PAGES.geral;
@@ -379,17 +450,7 @@
          } else if (key === "moradores") {
             content = panelResidents(P);
          } else if (key === "equipe") {
-            content = Object.values(D.STAFF)
-               .map(
-                  (staff) =>
-                     '<div class="card"><h3>' +
-                     esc(staff.label) +
-                     '</h3><dl class="facts">' +
-                     fact("Área", esc(cap(staff.area))) +
-                     fact("Canal de atendimento", "WhatsApp") +
-                     "</dl></div>",
-               )
-               .join("");
+            content = panelStaff();
          } else {
             content = panelGeneral();
          }
@@ -437,17 +498,23 @@
                title: "Condomínio · " + page.title,
                why: page.description,
                todo:
-                  P.page === "moradores"
-                     ? D.residentSettings.draft
-                        ? "Preencha os dados do morador e salve ou escolha <b>Cancelar</b>. O retorno no topo leva à listagem de <b>Moradores</b>."
-                        : "Busque um morador, filtre por torre ou escolha <b>Cadastrar morador</b>. Use <b>Editar</b> para atualizar os dados e o vínculo com a unidade."
-                     : P.page === "unidades"
-                       ? D.unitSettings.draft
-                          ? "Preencha a unidade e salve ou escolha <b>Cancelar</b>. O botão de voltar retorna à listagem de <b>Unidades</b>."
-                          : "Busque uma unidade, filtre por torre ou escolha <b>Cadastrar unidade</b>. Use <b>Editar</b> para atualizar um cadastro."
-                       : P.page === "geral" && D.condoSettings.draft
-                         ? "Edite os dados e escolha <b>Salvar alterações</b> ou <b>Cancelar</b>."
-                         : "Use o menu de <b>Condomínio</b> para consultar Dados gerais, Unidades, Moradores ou Equipe. Para acompanhar os atendimentos, volte a <b>Solicitações</b>.",
+                  P.page === "equipe"
+                     ? D.staffSettings.draft
+                        ? D.staffSettings.draft.id
+                           ? "Edite os dados e escolha <b>Salvar alterações</b> ou <b>Cancelar</b>."
+                           : "Preencha os dados e escolha <b>Cadastrar profissional</b> ou <b>Cancelar</b>."
+                        : "Escolha <b>Cadastrar profissional</b> para um novo cadastro administrativo ou <b>Editar</b> para atualizar um registro."
+                     : P.page === "moradores"
+                       ? D.residentSettings.draft
+                          ? "Preencha os dados do morador e salve ou escolha <b>Cancelar</b>."
+                          : "Busque um morador, filtre por torre ou escolha <b>Cadastrar morador</b>. Use <b>Editar</b> para atualizar os dados e o vínculo com a unidade."
+                       : P.page === "unidades"
+                         ? D.unitSettings.draft
+                            ? "Preencha a unidade e salve ou escolha <b>Cancelar</b>."
+                            : "Busque uma unidade, filtre por torre ou escolha <b>Cadastrar unidade</b>. Use <b>Editar</b> para atualizar um cadastro."
+                         : P.page === "geral" && D.condoSettings.draft
+                           ? "Edite os dados e escolha <b>Salvar alterações</b> ou <b>Cancelar</b>."
+                           : "Use o menu de <b>Condomínio</b> para consultar Dados gerais, Unidades, Moradores ou Equipe. Para acompanhar os atendimentos, volte a <b>Solicitações</b>.",
             };
          }
          return null;
