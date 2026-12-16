@@ -6,6 +6,7 @@ const vm = require("node:vm");
 
 function setup() {
    const context = vm.createContext({
+      Event,
       window: {},
       document: { addEventListener() {} },
       localStorage: { getItem: () => null },
@@ -25,7 +26,7 @@ function setup() {
    vm.runInContext(
       uiSource.replace(
          'document.addEventListener("DOMContentLoaded", init);',
-         'window.testUi = { guide(state, tab = "joao", step = 4) { S = state; ui = { step, tab }; return todoNow({ todo: "orientação padrão" }); }, suggestion(state, who, step = 4) { S = state; ui = { step, tab: who }; return suggestionFor(who); }, audio(step) { return AUDIO[step]; }, message(state, m) { S = state; return msgHtml(m, null, false, false, "joao"); } };',
+         'window.testUi = { shell(el, who) { phoneShell(el, who); }, guide(state, tab = "joao", step = 4) { S = state; ui = { step, tab }; return todoNow({ todo: "orientação padrão" }); }, suggestion(state, who, step = 4) { S = state; ui = { step, tab: who }; return suggestionFor(who); }, audio(step) { return AUDIO[step]; }, message(state, m) { S = state; return msgHtml(m, null, false, false, "joao"); } };',
       ),
       context,
    );
@@ -443,4 +444,73 @@ test("sugere descrição do serviço apenas ao escrever ou adicionar registros",
 
    assert.equal(target.doneNote, example + " Também testei o reparo.");
    assert.equal(ui.suggestion(state, "joao"), null);
+});
+
+test("oferece exemplo de local e prazo mesmo fora da etapa principal", () => {
+   const { state, choose, ui } = setup();
+   state.bot.fernanda.step = "onde";
+   assert.equal(
+      ui.suggestion(state, "fernanda"),
+      "Na garagem, perto da vaga 32",
+   );
+
+   choose("prazo:125:outro", "marcos");
+
+   assert.equal(ui.suggestion(state, "marcos", 4), "5 dias");
+   assert.equal(ui.suggestion(state, "joao", 4), null);
+});
+
+test("identifica o botão de sugestão por Tab e mantém os dois atalhos", () => {
+   const { ui } = setup();
+   const nodes = new Map();
+   const el = {
+      dataset: { sug: "Mensagem de exemplo" },
+      classList: { add() {} },
+      querySelector(selector) {
+         if (!nodes.has(selector)) {
+            nodes.set(selector, {
+               value: "",
+               hidden: true,
+               listeners: {},
+               addEventListener(event, callback) {
+                  this.listeners[event] = callback;
+               },
+               dispatchEvent(event) {
+                  this.listeners[event.type]?.(event);
+               },
+               focus() {},
+               setSelectionRange() {},
+            });
+         }
+         return nodes.get(selector);
+      },
+      addEventListener() {},
+   };
+   ui.shell(el, "joao");
+   const input = nodes.get("input");
+   const button = el.querySelector("[data-accept]");
+   assert.match(el.innerHTML, /data-accept[^>]*>Tab<\/button>/);
+
+   input.listeners.input();
+   assert.equal(button.hidden, false);
+   for (const key of ["Tab", "ArrowRight"]) {
+      input.value = "";
+      let prevented = false;
+      input.listeners.keydown({
+         key,
+         preventDefault() {
+            prevented = true;
+         },
+      });
+      assert.equal(prevented, true);
+      assert.equal(input.value, "Mensagem de exemplo");
+      assert.equal(button.hidden, true);
+   }
+   input.value = "Texto próprio";
+   input.listeners.input();
+   assert.equal(button.hidden, true);
+   el.dataset.sug = "";
+   input.value = "";
+   input.listeners.input();
+   assert.equal(button.hidden, true);
 });

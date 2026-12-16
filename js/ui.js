@@ -499,7 +499,7 @@
          '<form class="wa-compose" autocomplete="off"><div class="wa-input">' +
          I.smile +
          '<input type="text" placeholder="Mensagem" aria-label="Mensagem">' +
-         '<button type="button" class="accept" data-accept hidden title="Usar a sugestão (seta para a direita)">→</button>' +
+         '<button type="button" class="accept" data-accept hidden title="Usar a sugestão (Tab ou seta para a direita)" aria-label="Usar sugestão de texto (Tab ou seta para a direita)">→</button>' +
          '<button type="button" class="icon-btn" data-attach title="Anexar foto">' +
          I.clip +
          "</button>" +
@@ -1000,13 +1000,14 @@
          if (["note", "more"].includes(staff?.pending?.step)) {
             return STAFF_EXAMPLES.completion;
          }
-         return staff?.askPrazo && actorOf(ui.step, S) === who
-            ? "5 dias"
-            : null;
+         return staff?.askPrazo ? "5 dias" : null;
       }
       const st = S.bot.fernanda.step;
       if (st === "reply") {
          return AUDIO.reply;
+      }
+      if (st === "onde") {
+         return AUDIO.onde;
       }
       if (actorOf(ui.step, S) !== "fernanda") return null;
       if (ui.step === 1 && st === "idle") return "Oi";
@@ -1043,7 +1044,7 @@
       const staffKey = staffOf(S);
       const N = D.STAFF[staffKey].nome;
       if (ui.tab === "fernanda" && S.bot.fernanda.step === "reply") {
-         return "Responda à dúvida por texto ou áudio. Aperte <kbd>→</kbd> para usar o exemplo e envie, ou toque no <b>microfone</b> com o campo vazio para enviar um áudio simulado.";
+         return "Responda à dúvida por texto ou áudio. Use <kbd>Tab</kbd> ou <kbd>→</kbd> para preencher o exemplo e envie, ou toque no <b>microfone</b> com o campo vazio para enviar um áudio simulado.";
       }
       if (ui.tab === staffKey && S.bot[staffKey].askDuvida) {
          return "Escreva a dúvida ou grave um áudio para enviar à moradora. Use <kbd>Tab</kbd> ou <kbd>→</kbd> para preencher o exemplo de texto. Se tocou sem querer, escolha <b>Voltar à tarefa</b>.";
@@ -1051,12 +1052,12 @@
       if (ui.step === 1) {
          const st = S.bot.fernanda.step;
          const t = {
-            idle: "Aperte <kbd>→</kbd> para usar a sugestão e envie.",
+            idle: "Use <kbd>Tab</kbd> ou <kbd>→</kbd> para preencher a sugestão e envie.",
             start: "Toque em <b>Nova solicitação</b>.",
             cat: "A IA ficou em dúvida. Toque em <b>Ver opções</b> e escolha a categoria.",
-            onde: "Escreva onde é, ou toque no microfone.",
+            onde: "Escreva onde é. Use <kbd>Tab</kbd> ou <kbd>→</kbd> para preencher o exemplo, ou toque no microfone.",
             dup: "Diga se é a mesma solicitação ou outro problema.",
-            desc: "Aperte <kbd>→</kbd> e envie, ou toque no <b>microfone</b> para mandar áudio.",
+            desc: "Use <kbd>Tab</kbd> ou <kbd>→</kbd> para preencher a sugestão e envie, ou toque no <b>microfone</b> para mandar áudio.",
             media_q:
                "Toque em <b>Enviar foto ou vídeo</b> (ou <b>Não precisa</b>).",
             media_wait: "Escolha a foto <b>sugerida</b>.",
@@ -1083,7 +1084,7 @@
          return (t || inf.todo) + list;
       }
       if (ui.step === 2 && S.bot[staffKey].askPrazo)
-         return "Escreva quantos dias ele precisa (<kbd>→</kbd> usa a sugestão) ou a data.";
+         return "Escreva quantos dias ele precisa ou a data. Use <kbd>Tab</kbd> ou <kbd>→</kbd> para preencher a sugestão.";
       if (ui.step === 4) {
          const chat = S.chats[staffKey];
          const last = chat[chat.length - 1];
