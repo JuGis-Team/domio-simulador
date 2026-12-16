@@ -411,3 +411,134 @@ button.p-user {
 .p-resident-table table {
    min-width: 680px;
 }
+
+/* Controles compartilhados: seta própria, mantendo a interação nativa do select. */
+.p-select {
+   position: relative;
+   min-width: 0;
+}
+.p-select select {
+   appearance: none;
+   -webkit-appearance: none;
+   padding-right: 42px;
+   cursor: pointer;
+   background: var(--background);
+   border-color: var(--border);
+   transition:
+      border-color 120ms ease,
+      box-shadow 120ms ease;
+}
+.p-select > svg {
+   position: absolute;
+   width: 18px;
+   height: 18px;
+   right: 14px;
+   top: 50%;
+   transform: translateY(-50%);
+   color: var(--muted-foreground);
+   pointer-events: none;
+}
+.p-select select:hover:not(:disabled):not([aria-invalid="true"]) {
+   border-color: var(--border-strong);
+}
+.p-select select:focus-visible {
+   border-color: var(--primary);
+   box-shadow: 0 0 0 3px var(--primary-muted);
+}
+.p-select:focus-within > svg {
+   color: var(--primary);
+}
+.p-select select:disabled {
+   cursor: not-allowed;
+   background: var(--secondary);
+   color: var(--muted-foreground);
+}
+.p-select select[aria-invalid="true"] {
+   border-color: var(--destructive);
+}
+.p-select select option {
+   background: var(--background);
+   color: var(--foreground);
+}
+@media (prefers-reduced-motion: reduce) {
+   .p-select select {
+      transition: none;
+   }
+}
+
+/* Lista de seleção compartilhada dos cadastros e filtros. */
+.p-select-trigger {
+   display: flex;
+   align-items: center;
+   width: 100%;
+   min-width: 0;
+   min-height: 40px;
+   padding: 8px 42px 8px 12px;
+   text-align: left;
+   font: inherit;
+   font-size: 13px;
+   line-height: 1.5;
+   border: 1px solid var(--border);
+   border-radius: var(--radius-lg);
+   background: var(--background);
+   color: var(--foreground);
+   cursor: pointer;
+}
+.p-select-trigger span {
+   overflow: hidden;
+   white-space: nowrap;
+   text-overflow: ellipsis;
+}
+.p-select-trigger:hover:not(:disabled) {
+   border-color: var(--border-strong);
+}
+.p-select-trigger:focus-visible,
+.p-select-trigger[aria-expanded="true"] {
+   border-color: var(--primary);
+   box-shadow: 0 0 0 3px var(--primary-muted);
+}
+.p-select-trigger[aria-invalid="true"] {
+   border-color: var(--destructive);
+}
+.p-select-trigger:disabled {
+   cursor: not-allowed;
+   color: var(--muted-foreground);
+   background: var(--secondary);
+}
+.p-select-list {
+   position: fixed;
+   z-index: 100;
+   overflow-y: auto;
+   overscroll-behavior: contain;
+   padding: 4px;
+   border: 1px solid var(--border);
+   border-radius: var(--radius-lg);
+   background: var(--background);
+   color: var(--foreground);
+   box-shadow: 0 8px 24px rgba(24, 24, 27, 0.12);
+}
+.p-select-option {
+   position: relative;
+   padding: 9px 32px 9px 12px;
+   border-radius: var(--radius-lg);
+   font-size: 13px;
+   line-height: 1.5;
+   overflow-wrap: anywhere;
+   cursor: pointer;
+}
+.p-select-option.is-active {
+   background: var(--accent);
+}
+.p-select-option[aria-selected="true"] {
+   color: var(--primary);
+   font-weight: 600;
+}
+.p-select-option[aria-selected="true"]::after {
+   content: "✓";
+   position: absolute;
+   right: 12px;
+}
+.p-select-option[aria-disabled="true"] {
+   color: var(--muted-foreground);
+   cursor: not-allowed;
+}

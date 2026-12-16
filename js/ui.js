@@ -1613,6 +1613,7 @@
    const fact = (k, v) => "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>";
 
    function renderPanel() {
+      D.panelSelect.close();
       const el = $("#panel");
       $(".browser-url").textContent = "Painel Dômio · " + D.CONDO.nome;
       const main = el.querySelector(".p-main");
@@ -1652,6 +1653,7 @@
          (pendingCondoNavigation
             ? '<div class="p-discard-backdrop"><div class="card p-discard-dialog" role="alertdialog" aria-modal="true" aria-labelledby="condo-discard-title"><h3 id="condo-discard-title">Descartar alterações?</h3><p>Você tem alterações que ainda não foram salvas.</p><div class="p-form-actions"><button class="btn btn-primary" data-condo-stay>Continuar editando</button><button class="btn btn-ghost" data-condo-discard>Descartar alterações</button></div></div></div>'
             : "");
+      D.panelSelect.mount(el);
       renderPanelNotice();
       if (ui.panel.keepScroll) el.querySelector(".p-main").scrollTop = scroll;
       el.querySelector(".p-nav-scroll").scrollTop = navScroll;
@@ -1904,12 +1906,6 @@
             }
             return true;
          }
-         if (t("[data-resident-back]")) {
-            requestCondoLeave(() => {
-               render();
-            });
-            return true;
-         }
          if (t("[data-resident-cancel]")) {
             D.residentSettings.cancel();
             render();
@@ -1926,12 +1922,6 @@
                render();
                focusPanelDraft();
             }
-            return true;
-         }
-         if (t("[data-unit-back]")) {
-            requestCondoLeave(() => {
-               render();
-            });
             return true;
          }
          if (t("[data-unit-cancel]")) {
@@ -2520,7 +2510,7 @@
             return;
          }
          if (
-            e.target.closest("input, textarea, select") ||
+            e.target.closest("input, textarea, select, [role=combobox]") ||
             e.metaKey ||
             e.ctrlKey ||
             e.altKey

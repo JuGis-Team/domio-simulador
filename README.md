@@ -42,6 +42,8 @@ O Prettier formata os arquivos compatíveis ao salvar, com três espaços por n�
 - Os dados gerais salvos ficam em memória e atualizam sidebar, cabeçalho, Perfil, acompanhamento e novas mensagens. O histórico já enviado é preservado. Trocar de tela, sair e entrar no painel ou rever etapas mantém os dados salvos; Recomeçar ou recarregar restaura os dados iniciais. O endereço não utiliza consulta externa de CEP.
 - A navegação e o acesso ao painel ficam somente em memória, sem gravação em localStorage ou sessionStorage. Trocar de persona ou rever uma etapa não desfaz a saída. Recarregar a página ou Recomeçar restaura o acesso inicial. A preferência já existente de recolhimento do guia continua independente desses dados.
 
+Os formulários de Unidades e Moradores não possuem botão “Voltar para” a listagem. Use Cancelar para sair da edição ou o sidebar para navegar. A futura tela de Equipe deve seguir o mesmo padrão, sem adicionar esse botão.
+
 ## Validação dos fluxos
 
 Execute `node --test tests/*.test.cjs` para verificar o relógio, a conclusão das tarefas e a troca entre personas.
@@ -64,3 +66,7 @@ Endereço: https://jugis-team.github.io/domio-simulador/
 - Antes de publicar alterações, abra `index.html` e percorra as seis etapas da simulação.
 
 O protótipo não utiliza backend, banco de dados, WhatsApp real ou IA real. Um domínio personalizado poderá ser configurado posteriormente.
+
+Os cadastros de Condomínio, Unidades e Moradores compartilham os campos de `js/panel-fields.js`, incluindo rótulos, seleção, atributos de acessibilidade e mensagens de erro. Os selects reutilizam os tokens do DS Domus, com seta própria e estados de foco, hover e erro.
+
+A lista aberta dos selects é compartilhada por `js/panel-select.js` e usa o DS Domus. Setas e Home/End navegam; Enter ou espaço confirmam; Esc ou Tab fecham sem confirmar. A digitação localiza opções pelo início do texto. Clique fora fecha a lista. A seleção mantém os eventos change utilizados pelos cadastros e filtros, com foco devolvido ao campo após a atualização.

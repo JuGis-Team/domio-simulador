@@ -29,6 +29,8 @@ function setup() {
       "data.js",
       "unit-settings.js",
       "resident-settings.js",
+      "panel-fields.js",
+      "panel-select.js",
       "panel-navigation.js",
    ]) {
       vm.runInContext(

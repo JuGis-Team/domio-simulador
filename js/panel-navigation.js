@@ -4,6 +4,7 @@
 
    /** Cria as telas de navegação reutilizando os ícones e a formatação da interface. */
    D.createPanelNavigation = function ({ icons, esc, cap }) {
+      const fields = D.createPanelFields({ esc });
       const NAV_ICONS = {
          building:
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V3h12v18M15 9h6v12H3M7 7h1M11 7h1M7 11h1M11 11h1M7 15h1M11 15h1M7 21v-3h4v3M18 13h.5M18 17h.5"/></svg>',
@@ -150,71 +151,24 @@
             );
          }
          const controls = Object.entries(settings.fields)
-            .map(([key, field]) => {
-               const error = settings.errors[key];
-               const attributes =
-                  ' id="condo-' +
-                  key +
-                  '" name="' +
-                  key +
-                  '"' +
-                  (field.required ? " required" : "") +
-                  (error
-                     ? ' aria-invalid="true" aria-describedby="condo-error-' +
-                       key +
-                       '"'
-                     : "");
-               const control =
-                  key === "uf"
-                     ? "<select" +
-                       attributes +
-                       '><option value="">Selecione</option>' +
-                       settings.ufs
-                          .map(
-                             (uf) =>
-                                '<option value="' +
-                                uf +
-                                '"' +
-                                (draft.uf === uf ? " selected" : "") +
-                                ">" +
-                                uf +
-                                "</option>",
-                          )
-                          .join("") +
-                       "</select>"
-                     : '<input type="text"' +
-                       attributes +
-                       (field.max ? ' maxlength="' + field.max + '"' : "") +
-                       (key === "cep"
-                          ? ' inputmode="numeric" autocomplete="postal-code"'
-                          : "") +
-                       ' value="' +
-                       esc(
-                          key === "cep"
-                             ? settings.formatCep(draft[key])
-                             : draft[key],
-                       ) +
-                       '">';
-               return (
-                  '<div class="p-field"><label for="condo-' +
-                  key +
-                  '">' +
-                  field.label +
-                  (field.required
-                     ? ' <span aria-hidden="true">*</span>'
-                     : " <small>(opcional)</small>") +
-                  "</label>" +
-                  control +
-                  (error
-                     ? '<p class="p-field-error" id="condo-error-' +
-                       key +
-                       '">' +
-                       esc(error) +
-                       "</p>"
-                     : "") +
-                  "</div>"
-               );
-            })
+            .map(([key, definition]) =>
+               fields.field({
+                  id: "condo-" + key,
+                  name: key,
+                  ...definition,
+                  value:
+                     key === "cep"
+                        ? settings.formatCep(draft[key])
+                        : draft[key],
+                  error: settings.errors[key],
+                  options:
+                     key === "uf"
+                        ? settings.ufs.map((uf) => [uf, uf])
+                        : undefined,
+                  inputmode: key === "cep" ? "numeric" : undefined,
+                  autocomplete: key === "cep" ? "postal-code" : undefined,
+               }),
+            )
             .join("");
          return (
             '<form class="card p-condo-form" data-condo-form novalidate><h3>Editar dados do condomínio</h3><p class="p-description">Os campos com * são obrigatórios.</p><div class="p-fields">' +
@@ -229,68 +183,24 @@
          const draft = settings.draft;
          if (draft) {
             const controls = Object.entries(settings.fields)
-               .map(([key, field]) => {
-                  const error = settings.errors[key];
-                  const attributes =
-                     ' id="unit-' +
-                     key +
-                     '" name="' +
-                     key +
-                     '"' +
-                     (field.required ? " required" : "") +
-                     (error
-                        ? ' aria-invalid="true" aria-describedby="unit-error-' +
-                          key +
-                          '"'
-                        : "");
-                  const control =
-                     key === "torre"
-                        ? "<select" +
-                          attributes +
-                          '><option value="">Selecione</option>' +
-                          settings.towers
-                             .map(
-                                (tower) =>
-                                   '<option value="' +
-                                   tower +
-                                   '"' +
-                                   (draft.torre === tower ? " selected" : "") +
-                                   ">Torre " +
-                                   tower +
-                                   "</option>",
-                             )
-                             .join("") +
-                          "</select>"
-                        : '<input type="text"' +
-                          attributes +
-                          ' maxlength="' +
-                          field.max +
-                          '" value="' +
-                          esc(draft[key]) +
-                          '">';
-                  return (
-                     '<div class="p-field"><label for="unit-' +
-                     key +
-                     '">' +
-                     field.label +
-                     (field.required
-                        ? ' <span aria-hidden="true">*</span>'
-                        : " <small>(opcional)</small>") +
-                     "</label>" +
-                     control +
-                     (error
-                        ? '<p class="p-field-error" id="unit-error-' +
-                          key +
-                          '">' +
-                          esc(error) +
-                          "</p>"
-                        : "") +
-                     "</div>"
-                  );
-               })
+               .map(([key, definition]) =>
+                  fields.field({
+                     id: "unit-" + key,
+                     name: key,
+                     ...definition,
+                     value: draft[key],
+                     error: settings.errors[key],
+                     options:
+                        key === "torre"
+                           ? settings.towers.map((tower) => [
+                                tower,
+                                "Torre " + tower,
+                             ])
+                           : undefined,
+                  }),
+               )
                .join("");
             return (
-               '<button class="back" data-unit-back>← Voltar para Unidades</button>' +
                '<form class="card p-condo-form" data-unit-form novalidate><h3>' +
                (draft.id ? "Editar unidade" : "Nova unidade") +
                '</h3><p class="p-description">Os campos com * são obrigatórios.</p><div class="p-fields">' +
@@ -329,20 +239,19 @@
             '<input type="search" id="unit-search" data-unit-search maxlength="80" placeholder="Identificação da unidade" value="' +
             esc(P.unitSearch || "") +
             '"></div>' +
-            '<div class="p-field"><label for="unit-tower">Torre</label><select id="unit-tower" data-unit-tower><option value="">Todas as torres</option>' +
-            settings.towers
-               .map(
-                  (tower) =>
-                     '<option value="' +
-                     tower +
-                     '"' +
-                     (P.unitTower === tower ? " selected" : "") +
-                     ">Torre " +
-                     tower +
-                     "</option>",
-               )
-               .join("") +
-            "</select></div></div>" +
+            fields.field({
+               id: "unit-tower",
+               label: "Torre",
+               value: P.unitTower || "",
+               options: settings.towers.map((tower) => [
+                  tower,
+                  "Torre " + tower,
+               ]),
+               placeholder: "Todas as torres",
+               dataAttribute: "data-unit-tower",
+               optional: false,
+            }) +
+            "</div>" +
             (rows
                ? '<div class="p-unit-table"><table><caption>Unidades cadastradas no condomínio</caption><thead><tr><th scope="col">Unidade</th><th scope="col">Torre</th><th scope="col">Andar</th><th scope="col">Ações</th></tr></thead><tbody>' +
                  rows +
@@ -366,84 +275,30 @@
                : "Unidade indisponível";
          if (draft) {
             const controls = Object.entries(settings.fields)
-               .map(([key, field]) => {
-                  const error = settings.errors[key];
-                  const attributes =
-                     ' id="resident-' +
-                     key +
-                     '" name="' +
-                     key +
-                     '"' +
-                     (field.required ? " required" : "") +
-                     (error
-                        ? ' aria-invalid="true" aria-describedby="resident-error-' +
-                          key +
-                          '"'
-                        : "");
-                  let control;
-                  if (key === "unidadeId" || key === "tipo") {
-                     const options =
-                        key === "unidadeId"
-                           ? units.map((unit) => [unit.id, unitLabel(unit)])
-                           : Object.entries(settings.types);
-                     control =
-                        "<select" +
-                        attributes +
-                        '><option value="">Selecione</option>' +
-                        options
-                           .map(
-                              ([value, label]) =>
-                                 '<option value="' +
-                                 esc(value) +
-                                 '"' +
-                                 (draft[key] === value ? " selected" : "") +
-                                 ">" +
-                                 esc(label) +
-                                 "</option>",
-                           )
-                           .join("") +
-                        "</select>";
-                  } else {
-                     const type =
+               .map(([key, definition]) =>
+                  fields.field({
+                     id: "resident-" + key,
+                     name: key,
+                     ...definition,
+                     value: draft[key],
+                     error: settings.errors[key],
+                     type:
                         key === "email"
                            ? "email"
                            : key === "whatsapp"
                              ? "tel"
-                             : "text";
-                     control =
-                        '<input type="' +
-                        type +
-                        '"' +
-                        attributes +
-                        ' maxlength="' +
-                        field.max +
-                        '" value="' +
-                        esc(draft[key]) +
-                        '">';
-                  }
-                  return (
-                     '<div class="p-field"><label for="resident-' +
-                     key +
-                     '">' +
-                     field.label +
-                     (field.required
-                        ? ' <span aria-hidden="true">*</span>'
-                        : " <small>(opcional)</small>") +
-                     "</label>" +
-                     control +
-                     (error
-                        ? '<p class="p-field-error" id="resident-error-' +
-                          key +
-                          '">' +
-                          esc(error) +
-                          "</p>"
-                        : "") +
-                     "</div>"
-                  );
-               })
+                             : "text",
+                     options:
+                        key === "unidadeId"
+                           ? units.map((unit) => [unit.id, unitLabel(unit)])
+                           : key === "tipo"
+                             ? Object.entries(settings.types)
+                             : undefined,
+                  }),
+               )
                .join("");
             return (
-               '<button class="back" data-resident-back>← Voltar para Moradores</button><form class="card p-condo-form" data-resident-form novalidate><h3>' +
+               '<form class="card p-condo-form" data-resident-form novalidate><h3>' +
                (draft.id ? "Editar morador" : "Novo morador") +
                '</h3><p class="p-description">Os campos com * são obrigatórios. Use apenas dados fictícios.</p>' +
                (!units.length
@@ -489,20 +344,19 @@
             '<div class="p-unit-filters p-fields"><div class="p-field"><label for="resident-search">Buscar morador</label><input type="search" id="resident-search" data-resident-search maxlength="100" placeholder="Nome, unidade ou WhatsApp" value="' +
             esc(P.residentSearch || "") +
             '"></div>' +
-            '<div class="p-field"><label for="resident-tower">Torre</label><select id="resident-tower" data-resident-tower><option value="">Todas as torres</option>' +
-            D.unitSettings.towers
-               .map(
-                  (tower) =>
-                     '<option value="' +
-                     tower +
-                     '"' +
-                     (P.residentTower === tower ? " selected" : "") +
-                     ">Torre " +
-                     tower +
-                     "</option>",
-               )
-               .join("") +
-            "</select></div></div>" +
+            fields.field({
+               id: "resident-tower",
+               label: "Torre",
+               value: P.residentTower || "",
+               options: D.unitSettings.towers.map((tower) => [
+                  tower,
+                  "Torre " + tower,
+               ]),
+               placeholder: "Todas as torres",
+               dataAttribute: "data-resident-tower",
+               optional: false,
+            }) +
+            "</div>" +
             (rows
                ? '<div class="p-unit-table p-resident-table"><table><caption>Moradores e unidades vinculadas</caption><thead><tr><th scope="col">Nome</th><th scope="col">Unidade</th><th scope="col">Tipo</th><th scope="col">WhatsApp</th><th scope="col">E-mail</th><th scope="col">Ações</th></tr></thead><tbody>' +
                  rows +

@@ -81,6 +81,8 @@ function setup() {
       "data.js",
       "unit-settings.js",
       "resident-settings.js",
+      "panel-fields.js",
+      "panel-select.js",
       "panel-navigation.js",
    ]) {
       vm.runInContext(
@@ -874,7 +876,7 @@ test("Unidades separa cadastradas do total informado, cadastra e preserva filtro
    });
 
    editUnit(context, { identificacao: "Nova A", torre: "A", andar: "Térreo" });
-   assert.match(html(), /data-unit-back>← Voltar para Unidades/);
+   assert.doesNotMatch(html(), /data-unit-back|Voltar para Unidades/);
    saveUnit(context);
 
    assert.equal(D.unitSettings.units.length, count + 1);
@@ -911,7 +913,6 @@ test("erro de unidade preserva rascunho e edição salva sem duplicar", () => {
 });
 
 for (const destination of [
-   "voltar",
    "menu",
    "perfil",
    "unidades",
@@ -924,9 +925,6 @@ for (const destination of [
       const { D, api, html, click } = context;
       editUnit(context, { identificacao: "Não salvar", torre: "A" });
       const leave = () => {
-         if (destination === "voltar") {
-            click("data-unit-back");
-         }
          if (destination === "menu") {
             click("data-nav", "pedidos");
          }
@@ -966,12 +964,12 @@ for (const destination of [
    });
 }
 
-test("unidade vazia volta sem confirmação; Cancelar descarta e Recomeçar restaura cadastros", () => {
+test("unidade vazia cancela sem confirmação; Cancelar descarta e Recomeçar restaura cadastros", () => {
    const context = setup();
    const { D, api, html, click } = context;
    const count = D.unitSettings.units.length;
    editUnit(context, {});
-   click("data-unit-back");
+   click("data-unit-cancel");
    assert.equal(D.unitSettings.draft, null);
    assert.doesNotMatch(html(), /role="alertdialog"/);
    editUnit(context, { identificacao: "Descartar" });
@@ -1086,7 +1084,7 @@ test("cadastra morador com cinco campos e preserva busca, filtro e conversas", (
       unidadeId: unitId,
       email: "pessoa@example.test",
    });
-   assert.match(html(), /data-resident-back>← Voltar para Moradores/);
+   assert.doesNotMatch(html(), /data-resident-back|Voltar para Moradores/);
    assert.match(html(), /value="proprietario" selected/);
    assert.match(html(), /name="whatsapp"/);
    assert.match(html(), /name="email"/);
@@ -1128,7 +1126,6 @@ test("morador inválido mantém preenchimento e foca o primeiro erro; edição p
 });
 
 for (const destination of [
-   "voltar",
    "solicitações",
    "perfil",
    "unidades",
@@ -1143,9 +1140,6 @@ for (const destination of [
       const { D, api, html, click } = context;
       editResident(context, { nome: "Não salvar" });
       const leave = () => {
-         if (destination === "voltar") {
-            click("data-resident-back");
-         }
          if (destination === "solicitações") {
             click("data-nav", "pedidos");
          }
@@ -1183,11 +1177,11 @@ for (const destination of [
    });
 }
 
-test("cadastro vazio volta sem diálogo; Cancelar descarta; Recomeçar restaura Fernanda", () => {
+test("cadastro vazio cancela sem diálogo; Cancelar descarta; Recomeçar restaura Fernanda", () => {
    const context = setup();
    const { D, api, click, html } = context;
    editResident(context, {});
-   click("data-resident-back");
+   click("data-resident-cancel");
    assert.equal(D.residentSettings.draft, null);
    assert.doesNotMatch(html(), /role="alertdialog"/);
    editResident(context, { nome: "Descartar" });
