@@ -542,3 +542,120 @@ button.p-user {
    color: var(--muted-foreground);
    cursor: not-allowed;
 }
+
+/* Reentrada no painel após encerrar o acesso local. */
+.p-login {
+   display: grid;
+   grid-template-columns: 1fr 1fr;
+   min-height: 0;
+   overflow-y: auto;
+   color: var(--foreground);
+   background: var(--background);
+}
+.p-login-brand {
+   display: flex;
+   flex-direction: column;
+   justify-content: space-between;
+   gap: 28px;
+   padding: 32px;
+   background: var(--secondary);
+}
+.p-login h2 {
+   margin: 0 0 12px;
+   font-size: 22px;
+   line-height: 1.4;
+}
+.p-login p,
+.p-login small {
+   color: var(--muted-foreground);
+   font-size: 13px;
+   line-height: 1.6;
+}
+.p-login-access {
+   display: flex;
+   align-items: center;
+   padding: 28px;
+}
+.p-login-access > form,
+.p-login-access > div {
+   width: 100%;
+   max-width: 380px;
+   margin: auto;
+}
+.p-login-access .p-field {
+   margin-top: 18px;
+}
+.p-login .p-field-error {
+   color: var(--destructive);
+   margin: 0;
+}
+.p-login-tools {
+   display: flex;
+   justify-content: space-between;
+   flex-wrap: wrap;
+   gap: 12px;
+   margin: 16px 0;
+   font-size: 12px;
+}
+.p-login-access form > .btn {
+   width: 100%;
+}
+.p-login-access form > small {
+   display: block;
+   text-align: center;
+   margin-top: 20px;
+   font-size: 11px;
+}
+.p-login .p-login-exit {
+   font-size: 12px;
+}
+.p-login-loading {
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   gap: 12px;
+   padding: 24px;
+   text-align: center;
+}
+.p-login-loading h2,
+.p-login-loading p {
+   margin: 0;
+}
+.p-login-spinner {
+   width: 28px;
+   height: 28px;
+   border: 3px solid var(--border);
+   border-top-color: var(--primary);
+   border-radius: 50%;
+   animation: panel-login-spin 800ms linear infinite;
+}
+@keyframes panel-login-spin {
+   to {
+      transform: rotate(360deg);
+   }
+}
+@media (max-width: 640px) {
+   .p-login {
+      grid-template-columns: minmax(0, 1fr);
+   }
+   .p-login-brand {
+      padding: 20px;
+      gap: 12px;
+   }
+   .p-login-brand img {
+      width: 100px;
+      height: auto;
+   }
+   .p-login-brand > div {
+      display: none;
+   }
+   .p-login-access {
+      padding: 24px 20px;
+   }
+}
+@media (prefers-reduced-motion: reduce) {
+   .p-login-spinner {
+      animation: none;
+   }
+}

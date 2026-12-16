@@ -402,7 +402,7 @@
                     fact("Cargo", esc(role.label)) +
                     fact("Área", esc(cap(role.area))) +
                     "</dl>"
-                  : '<p class="p-description">Este profissional ficará apenas no cadastro da equipe.</p>') +
+                  : "") +
                '<p class="p-description">Os campos com * são obrigatórios. Use apenas dados fictícios.</p><div class="p-fields">' +
                controls +
                '</div><div class="p-form-actions"><button class="btn btn-ghost" type="button" data-staff-cancel>Cancelar</button><button class="btn btn-primary" type="submit">' +
@@ -415,9 +415,6 @@
                (person) =>
                   '<tr><th scope="row">' +
                   esc(D.STAFF[person.id]?.label || person.cargo) +
-                  (D.STAFF[person.id]
-                     ? ""
-                     : '<br><small class="p-description">Cadastro administrativo</small>') +
                   "</th><td>" +
                   esc(person.nome) +
                   "</td><td>" +

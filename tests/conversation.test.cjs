@@ -32,6 +32,7 @@ function setup() {
       "staff-settings.js",
       "panel-fields.js",
       "panel-select.js",
+      "panel-login.js",
       "panel-navigation.js",
    ]) {
       vm.runInContext(

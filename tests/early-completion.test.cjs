@@ -19,6 +19,7 @@ function setup(offset = 1) {
       "staff-settings.js",
       "panel-fields.js",
       "panel-select.js",
+      "panel-login.js",
       "panel-navigation.js",
    ]) {
       vm.runInContext(

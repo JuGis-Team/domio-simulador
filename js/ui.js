@@ -40,6 +40,8 @@
    let panelNoticeSequence = 0;
    const PANEL_NOTICE_DURATION = 3000;
    const PANEL_NOTICE_FADE = 180;
+   let panelLogoutTimer = null;
+   const PANEL_LOGOUT_DELAY = 700;
    let panelSignedIn = true; // acesso local, independente das etapas da conversa
    const PERSONA_DELAY = 4000;
    let transitionTimer = null;
@@ -61,6 +63,11 @@
    function boot() {
       cancelTransition();
       clearPanelNotice();
+      if (panelLogoutTimer !== null) {
+         clearTimeout(panelLogoutTimer);
+         panelLogoutTimer = null;
+      }
+      panelLogin.reset();
       D.condoSettings.reset();
       D.unitSettings.reset();
       D.residentSettings.reset();
@@ -1073,7 +1080,9 @@
    function todoNow(inf) {
       const panelInfo =
          ui.tab === "ricardo"
-            ? panelNavigation.info(panelSignedIn, ui.panel)
+            ? panelSignedIn
+               ? panelNavigation.info(true, ui.panel)
+               : panelLogin.info()
             : null;
       if (panelInfo) {
          return panelInfo.todo;
@@ -1287,6 +1296,7 @@
    }
 
    /* ---------- painel ---------- */
+   const panelLogin = D.createPanelLogin({ esc });
    const panelNavigation = D.createPanelNavigation({ icons: I, esc, cap });
    const STATUS = {
       novo: "Aguardando síndico",
@@ -1616,15 +1626,16 @@
    function renderPanel() {
       D.panelSelect.close();
       const el = $("#panel");
-      $(".browser-url").textContent = "Painel Dômio · " + D.CONDO.nome;
+      $(".browser-url").textContent = panelSignedIn
+         ? "Painel Dômio · " + D.CONDO.nome
+         : "Dômio · Painel de gestão";
       const main = el.querySelector(".p-main");
       const scroll = main ? main.scrollTop : 0;
       const navigation = el.querySelector(".p-nav-scroll");
       const navScroll = navigation ? navigation.scrollTop : 0;
       el.classList.toggle("is-signed-out", !panelSignedIn);
       if (!panelSignedIn) {
-         el.innerHTML =
-            '<div class="p-main p-signed-out"><img src="img/logo.svg" alt="Dômio" width="118" height="40"><h2>Você saiu do painel</h2><p>Entre novamente para acessar o condomínio e acompanhar as solicitações.</p><button class="btn btn-primary" data-panel-login>Entrar novamente</button></div>';
+         el.innerHTML = panelLogin.render();
          return;
       }
       const view =
@@ -1751,6 +1762,12 @@
 
    function onCondoInput(e) {
       const input = e.target;
+      if (!panelSignedIn && input.closest("[data-login-form]")) {
+         if (!panelSignedIn) {
+            panelLogin.update(input.name, input.value);
+         }
+         return;
+      }
       if (!panelSignedIn || pendingCondoNavigation) {
          return;
       }
@@ -1820,6 +1837,24 @@
    }
 
    function onCondoSubmit(e) {
+      if (!panelSignedIn && e.target.matches("[data-login-form]")) {
+         e.preventDefault();
+         if (panelSignedIn || panelLogin.phase !== "login") {
+            return;
+         }
+         if (!panelLogin.submit()) {
+            return;
+         }
+         cancelTransition();
+         panelSignedIn = true;
+         ui.panel.section = "pedidos";
+         ui.panel.view = "list";
+         ui.panel.menuOpen = false;
+         ui.panel.accountOpen = false;
+         ui.panel.keepScroll = false;
+         render();
+         return;
+      }
       if (D.staffSettings.draft && e.target.matches("[data-staff-form]")) {
          e.preventDefault();
          if (!panelSignedIn || pendingCondoNavigation) {
@@ -2041,15 +2076,19 @@
       const t = (selector) => e.target.closest(selector);
       let b;
       if (!panelSignedIn) {
-         if (t("[data-panel-login]")) {
-            cancelTransition();
-            panelSignedIn = true;
-            P.section = "pedidos";
-            P.view = "list";
-            P.menuOpen = false;
-            P.accountOpen = false;
-            P.keepScroll = false;
+         if (t("[data-login-toggle]")) {
+            panelLogin.toggle();
+            renderPanel();
+            $("#login-password", $("#panel"))?.focus();
+         }
+         if (t("[data-login-help]")) {
+            panelLogin.help();
             render();
+         }
+         if (t("[data-login-back]")) {
+            panelLogin.back();
+            render();
+            $("#login-email", $("#panel"))?.focus();
          }
          return true;
       }
@@ -2061,6 +2100,20 @@
          cancelTransition();
          clearPanelNotice();
          panelSignedIn = false;
+         panelLogin.logout();
+         if (panelLogoutTimer !== null) {
+            clearTimeout(panelLogoutTimer);
+         }
+         panelLogoutTimer = setTimeout(() => {
+            panelLogoutTimer = null;
+            panelLogin.ready();
+            if (ui.tab === "ricardo") {
+               render();
+               $("#login-email", $("#panel"))?.focus();
+            } else {
+               renderPanel();
+            }
+         }, PANEL_LOGOUT_DELAY);
          P.menuOpen = false;
          P.accountOpen = false;
          ui.toasts = [];
@@ -2297,7 +2350,9 @@
       const inf = stepInfo(ui.step, S);
       const panelInfo =
          ui.tab === "ricardo"
-            ? panelNavigation.info(panelSignedIn, ui.panel)
+            ? panelSignedIn
+               ? panelNavigation.info(true, ui.panel)
+               : panelLogin.info()
             : null;
       if (panelInfo) {
          Object.assign(inf, panelInfo, { action: null });

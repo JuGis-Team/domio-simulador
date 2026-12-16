@@ -84,6 +84,7 @@ function setup() {
       "staff-settings.js",
       "panel-fields.js",
       "panel-select.js",
+      "panel-login.js",
       "panel-navigation.js",
    ]) {
       vm.runInContext(
@@ -95,7 +96,7 @@ function setup() {
    vm.runInContext(
       source.replace(
          'document.addEventListener("DOMContentLoaded", init);',
-         "window.testUi = { boot, restart, dispatch, switchTab, goStep, navigatePanel, onPanelClick, onCondoInput, onCondoSubmit, onCondoKeydown, dismissPanelAccount, renderPanel, handoff, toast, state: () => S, ui: () => ui }; render = () => { renderPanel(); renderExplain(); }; renderHandoff = () => {};",
+         "window.testUi = { boot, restart, dispatch, switchTab, goStep, navigatePanel, onPanelClick, onCondoInput, onCondoSubmit, onCondoKeydown, dismissPanelAccount, renderPanel, handoff, toast, login: () => panelLogin, state: () => S, ui: () => ui }; render = () => { renderPanel(); renderExplain(); }; renderHandoff = () => {};",
       ),
       context,
    );
@@ -103,7 +104,7 @@ function setup() {
    const api = context.window.testUi;
    api.boot();
    api.switchTab("ricardo");
-   const click = (attribute, value = "") => {
+   const click = (attribute, value = "", settle = true) => {
       const dataset = {};
       const key = attribute
          .replace(/^data-/, "")
@@ -116,6 +117,16 @@ function setup() {
                selector === "[" + attribute + "]" ? element : null,
          },
       });
+      // Os testes anteriores percorrem a reentrada pelo formulário real.
+      if (settle && api.login().phase === "loading") {
+         advance(700);
+      }
+      if (settle && attribute === "data-panel-login") {
+         api.onCondoSubmit({
+            target: { matches: (selector) => selector === "[data-login-form]" },
+            preventDefault() {},
+         });
+      }
    };
    const choose = (who, value) => {
       const message = api
@@ -1422,7 +1433,10 @@ test("cadastra profissional administrativo sem criar persona ou responsável int
    const person = D.staffSettings.professionals.at(-1);
    assert.equal(D.staffSettings.professionals.length, 3);
    assert.match(html(), /Carla/);
-   assert.match(html(), /Cadastro administrativo/);
+   assert.doesNotMatch(
+      html(),
+      /Cadastro administrativo|apenas no cadastro da equipe/,
+   );
    assert.match(notice(), /Profissional cadastrado/);
    assert.equal(JSON.stringify(api.state()), state);
    assert.equal(
@@ -1505,4 +1519,121 @@ test("novo cadastro salvo fica em memória ao navegar e é removido ao Recomeça
    assert.equal(D.staffSettings.professionals.length, 3);
    api.restart();
    assert.equal(D.staffSettings.professionals.length, 2);
+});
+
+function inputLogin(context, email, password) {
+   for (const [name, value] of Object.entries({ email, password })) {
+      context.api.onCondoInput({
+         target: {
+            name,
+            value,
+            closest: (selector) =>
+               selector === "[data-login-form]" ? {} : null,
+         },
+      });
+   }
+}
+function submitLogin(context) {
+   context.api.onCondoSubmit({
+      target: { matches: (selector) => selector === "[data-login-form]" },
+      preventDefault() {},
+   });
+}
+
+test("painel abre liberado e Sair exibe loading antes de mostrar o login", () => {
+   const context = setup();
+   const { api, click, html, advance } = context;
+   assert.doesNotMatch(html(), /data-login-form/);
+   const state = JSON.stringify(api.state());
+
+   click("data-panel-logout", "", false);
+
+   assert.match(html(), /Saindo do painel/);
+   assert.doesNotMatch(html(), /data-login-form|data-nav=/);
+   click("data-panel-login", "", false);
+   submitLogin(context);
+   assert.equal(api.login().phase, "loading");
+   advance(699);
+   assert.doesNotMatch(html(), /data-login-form/);
+   advance(1);
+   assert.match(html(), /data-login-form/);
+   assert.match(html(), /Dômio · Painel de gestão/);
+   assert.doesNotMatch(html(), /Lembrar meu acesso|Painel do síndico/);
+   assert.equal(JSON.stringify(api.state()), state);
+});
+
+test("formulário aceita valores livres e preserva dados, filtros e relógio ao reentrar", () => {
+   const context = setup();
+   const { D, api, click, html, storageReads } = context;
+   editCondo(context, { nome: "Condomínio Ipê" });
+   saveCondo(context);
+   click("data-nav", "pedidos");
+   click("data-filter", "atrasados");
+   const state = JSON.stringify(api.state());
+   click("data-panel-logout");
+   inputLogin(context, "qualquer texto", "qualquer senha");
+
+   submitLogin(context);
+
+   assert.match(html(), /<h2>Solicitações<\/h2>/);
+   assert.equal(D.CONDO.nome, "Condomínio Ipê");
+   assert.equal(api.ui().panel.filter, "atrasados");
+   assert.equal(JSON.stringify(api.state()), state);
+   assert.deepEqual(storageReads, ["domio-guia"]);
+});
+
+test("recomeçar durante loading cancela o timer e mantém o fluxo inicial liberado", () => {
+   const { api, click, html, advance } = setup();
+   click("data-panel-logout", "", false);
+
+   api.restart();
+   advance(2000);
+   api.switchTab("ricardo");
+
+   assert.match(html(), /<h2>Solicitações<\/h2>/);
+   assert.doesNotMatch(html(), /data-login-form|Saindo do painel/);
+   assert.equal(api.login().phase, "idle");
+});
+
+test("ajuda e mostrar senha funcionam sem liberar o painel", () => {
+   const context = setup();
+   const { click, html } = context;
+   click("data-panel-logout");
+   inputLogin(context, "gestao@domio.test", "SenhaTeste");
+   click("data-login-toggle");
+   assert.match(html(), /name="password" type="text"/);
+
+   click("data-login-help");
+
+   assert.match(html(), /Recuperar acesso/);
+   assert.doesNotMatch(html(), /data-nav=|SenhaTeste/);
+   click("data-login-back");
+   assert.match(html(), /name="password" type="password" value=""/);
+});
+
+test("campos preenchidos não abrem o painel antes de Entrar novamente", () => {
+   const context = setup();
+   const { api, click, html } = context;
+   click("data-panel-logout");
+   const state = JSON.stringify(api.state());
+
+   assert.match(html(), /name="email" type="email" value="gestao@domio.test"/);
+   assert.match(html(), /name="password" type="password" value="Domio123!"/);
+   assert.equal(api.login().phase, "login");
+   assert.doesNotMatch(html(), /Para testar|Preencher acesso|data-login-demo/);
+   assert.doesNotMatch(html(), /data-nav=/);
+   submitLogin(context);
+   assert.match(html(), /<h2>Solicitações<\/h2>/);
+   assert.equal(JSON.stringify(api.state()), state);
+});
+
+test("campos apagados também permitem entrar novamente", () => {
+   const context = setup();
+   context.click("data-panel-logout");
+   inputLogin(context, "", "");
+
+   submitLogin(context);
+
+   assert.match(context.html(), /<h2>Solicitações<\/h2>/);
+   assert.equal(context.api.login().phase, "idle");
 });
