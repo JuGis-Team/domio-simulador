@@ -478,3 +478,138 @@ test("Continuar conversa abre o menu completo e desativa os controles anteriores
    choose("minhas");
    assert.equal(state.bot.fernanda.step, "after_query");
 });
+
+for (const outcome of ["resolvido", "recado por texto", "recado por áudio"]) {
+   for (const next of ["nova", "minhas", "outros", "encerrar"]) {
+      test(
+         "continua após " +
+            outcome +
+            " por " +
+            next +
+            " sem alterar solicitações",
+         () => {
+            const { D, state, text, choose, ui } = setup();
+            text("Oi");
+            choose("minhas");
+            choose("nova");
+            text("Tem um vazamento na garagem, perto da vaga 32.");
+            choose("fnomedia");
+            choose("fopen");
+            choose("prazo:128:1", "joao");
+            D.reduce(state, { type: "next_day", num: 128 });
+            choose("task:128", "joao");
+            choose("concl:128", "joao");
+            choose("snophoto:128", "joao");
+            const completion = state.chats.fernanda.at(-1);
+            const target = D.findCase(state, 128);
+            const resolved = outcome === "resolvido";
+            const note = "Ainda está pingando perto da parede.";
+
+            choose((resolved ? "sim:" : "nao:") + target.num);
+            if (!resolved) {
+               assert.equal(state.bot.fernanda.step, "reopen_note");
+               assert.equal(state.chats.fernanda.at(-1).buttons, undefined);
+               D.reduce(state, {
+                  type:
+                     outcome === "recado por áudio"
+                        ? "user_audio"
+                        : "user_text",
+                  who: "fernanda",
+                  text: note,
+                  dur: "0:07",
+               });
+            }
+
+            const confirmation = state.chats.fernanda.at(-1);
+            assert.equal(target.owner, "fernanda");
+            assert.equal(target.status, resolved ? "fechado" : "reaberto");
+            assert.equal(state.bot.fernanda.step, "after_query");
+            assert.equal(
+               state.bot.fernanda.topic,
+               resolved ? "completed" : "reopened",
+            );
+            assert.deepEqual(
+               Array.from(confirmation.buttons, (b) => b.label),
+               ["Continuar conversa", "Encerrar conversa"],
+            );
+            assert.match(
+               confirmation.text,
+               resolved ? /#128\* foi encerrada/ : /#128\* continua reaberta/,
+            );
+            assert.doesNotMatch(
+               confirmation.text,
+               /roteiro|simulação|avance para o dia seguinte/i,
+            );
+            assert.match(
+               ui.guide(state),
+               /Continuar conversa.*Encerrar conversa/,
+            );
+            assert.match(
+               ui.explanation(state),
+               resolved ? /Solicitação encerrada/ : /Recado encaminhado/,
+            );
+            assert.equal(ui.suggestion(state), null);
+            assert.equal(
+               D.canChoose(state, "fernanda", completion, "sim:128"),
+               false,
+            );
+            assert.equal(
+               D.canChoose(state, "fernanda", completion, "nao:128"),
+               false,
+            );
+            if (!resolved) {
+               assert.equal(target.reopened, 1);
+               assert.equal(
+                  target.timeline.filter(
+                     (e) => e.kind === "nota" && e.label.includes(note),
+                  ).length,
+                  1,
+               );
+               assert.equal(
+                  state.chats.joao.filter(
+                     (m) =>
+                        m.text?.includes("Recado da moradora") &&
+                        m.text.includes(note),
+                  ).length,
+                  1,
+               );
+               const sent = state.chats.fernanda.findLast(
+                  (m) => m.dir === "out",
+               );
+               assert.equal(!!sent.audio, outcome === "recado por áudio");
+            }
+            const cases = JSON.stringify(state.cases);
+            const staffCount = state.chats.joao.length;
+            const residentCount = state.chats.fernanda.length;
+
+            choose(next);
+
+            assert.equal(
+               state.bot.fernanda.step,
+               {
+                  nova: "desc",
+                  minhas: "after_query",
+                  outros: "outros",
+                  encerrar: "closed",
+               }[next],
+            );
+            assert.equal(JSON.stringify(state.cases), cases);
+            assert.equal(state.chats.joao.length, staffCount);
+            assert.equal(
+               D.canChoose(state, "fernanda", confirmation, "continuar"),
+               false,
+            );
+            assert.equal(
+               D.canChoose(state, "fernanda", confirmation, "encerrar"),
+               false,
+            );
+            if (next === "encerrar") {
+               assert.equal(state.chats.fernanda.length, residentCount + 2);
+               text("Oi");
+               assert.equal(state.bot.fernanda.step, "start");
+               assert.equal(JSON.stringify(state.cases), cases);
+            }
+         },
+      );
+   }
+}

@@ -1779,11 +1779,12 @@
          const conversation = {
             after_query: {
                title:
-                  S.bot.fernanda.topic === "created"
-                     ? "Solicitação aberta"
-                     : S.bot.fernanda.topic === "services"
-                       ? "Outros serviços"
-                       : "Suas solicitações",
+                  {
+                     created: "Solicitação aberta",
+                     services: "Outros serviços",
+                     completed: "Solicitação encerrada",
+                     reopened: "Recado encaminhado",
+                  }[S.bot.fernanda.topic] || "Suas solicitações",
                why: "Confira o andamento e escolha como deseja continuar.",
             },
             closed: {

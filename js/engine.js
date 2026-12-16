@@ -780,14 +780,15 @@
                c.resp,
                "Recado da moradora sobre a *#" + c.num + "*:\n“" + text + "”",
             );
-         bot(
+         return offerNextActions(
             s,
-            "fernanda",
-            "Obrigado. Passei seu recado para a " +
+            "Passei seu recado para a " +
                (c.resp ? D.STAFF[c.resp].area : "administração") +
-               ".",
+               ". A solicitação *#" +
+               c.num +
+               "* continua reaberta. Eu te aviso quando houver uma atualização.",
+            "reopened",
          );
-         return idle(s);
       }
       if (WAITING_TAP.includes(st.step) || st.step === "media_wait") {
          // esperando foto e ela escreve que não quer mais: entende e segue
@@ -1008,14 +1009,11 @@
             "confirmado",
             "Moradora confirmou pelo WhatsApp que foi resolvido",
          );
-         bot(
+         return offerNextActions(
             s,
-            "fernanda",
-            "Que bom! Solicitação *#" +
-               c.num +
-               "* encerrada. Se precisar de algo, é só mandar uma mensagem.",
+            "Que bom! A solicitação *#" + c.num + "* foi encerrada.",
+            "completed",
          );
-         return;
       }
       if (value.startsWith("nao:")) {
          const c = D.findCase(s, value.slice(4));
