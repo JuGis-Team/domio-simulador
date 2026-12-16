@@ -118,13 +118,14 @@
          );
       }
 
-      function panelGeneral(P) {
+      function panelGeneral() {
          const settings = D.condoSettings;
          const draft = settings.draft;
          const totals =
             '<div class="card"><h3>Estrutura do condomínio</h3><dl class="facts">' +
             fact("Torres informadas", D.CONDO.torres) +
             fact("Unidades informadas", D.CONDO.unidades) +
+            fact("Unidades cadastradas", D.unitSettings.units.length) +
             '</dl><p class="p-description">Consulte a seção Unidades para ver as informações da estrutura.</p></div>';
          if (!draft) {
             return (
@@ -223,23 +224,306 @@
          );
       }
 
+      function panelUnits(P) {
+         const settings = D.unitSettings;
+         const draft = settings.draft;
+         if (draft) {
+            const controls = Object.entries(settings.fields)
+               .map(([key, field]) => {
+                  const error = settings.errors[key];
+                  const attributes =
+                     ' id="unit-' +
+                     key +
+                     '" name="' +
+                     key +
+                     '"' +
+                     (field.required ? " required" : "") +
+                     (error
+                        ? ' aria-invalid="true" aria-describedby="unit-error-' +
+                          key +
+                          '"'
+                        : "");
+                  const control =
+                     key === "torre"
+                        ? "<select" +
+                          attributes +
+                          '><option value="">Selecione</option>' +
+                          settings.towers
+                             .map(
+                                (tower) =>
+                                   '<option value="' +
+                                   tower +
+                                   '"' +
+                                   (draft.torre === tower ? " selected" : "") +
+                                   ">Torre " +
+                                   tower +
+                                   "</option>",
+                             )
+                             .join("") +
+                          "</select>"
+                        : '<input type="text"' +
+                          attributes +
+                          ' maxlength="' +
+                          field.max +
+                          '" value="' +
+                          esc(draft[key]) +
+                          '">';
+                  return (
+                     '<div class="p-field"><label for="unit-' +
+                     key +
+                     '">' +
+                     field.label +
+                     (field.required
+                        ? ' <span aria-hidden="true">*</span>'
+                        : " <small>(opcional)</small>") +
+                     "</label>" +
+                     control +
+                     (error
+                        ? '<p class="p-field-error" id="unit-error-' +
+                          key +
+                          '">' +
+                          esc(error) +
+                          "</p>"
+                        : "") +
+                     "</div>"
+                  );
+               })
+               .join("");
+            return (
+               '<button class="back" data-unit-back>← Voltar para Unidades</button>' +
+               '<form class="card p-condo-form" data-unit-form novalidate><h3>' +
+               (draft.id ? "Editar unidade" : "Nova unidade") +
+               '</h3><p class="p-description">Os campos com * são obrigatórios.</p><div class="p-fields">' +
+               controls +
+               '</div><div class="p-form-actions"><button class="btn btn-ghost" type="button" data-unit-cancel>Cancelar</button>' +
+               '<button class="btn btn-primary" type="submit">' +
+               (draft.id ? "Salvar alterações" : "Cadastrar unidade") +
+               "</button></div></form>"
+            );
+         }
+         const units = settings.list(P.unitSearch || "", P.unitTower || "");
+         const rows = units
+            .map(
+               (unit) =>
+                  '<tr><th scope="row">' +
+                  esc(unit.identificacao) +
+                  "</th><td>Torre " +
+                  esc(unit.torre) +
+                  "</td><td>" +
+                  esc(unit.andar || "Não informado") +
+                  '</td><td><button class="btn btn-ghost p-edit-data" data-unit-edit="' +
+                  unit.id +
+                  '" aria-label="Editar unidade ' +
+                  esc(unit.identificacao) +
+                  ", Torre " +
+                  esc(unit.torre) +
+                  '">Editar</button></td></tr>',
+            )
+            .join("");
+         return (
+            '<div class="card"><div class="p-card-heading"><h3>Unidades cadastradas</h3>' +
+            '<button class="btn btn-primary p-edit-data" data-unit-new>Cadastrar unidade</button></div><dl class="facts">' +
+            fact("Unidades cadastradas", settings.units.length) +
+            fact("Total informado do condomínio", D.CONDO.unidades) +
+            '</dl><div class="p-unit-filters p-fields"><div class="p-field"><label for="unit-search">Buscar unidade</label>' +
+            '<input type="search" id="unit-search" data-unit-search maxlength="80" placeholder="Identificação da unidade" value="' +
+            esc(P.unitSearch || "") +
+            '"></div>' +
+            '<div class="p-field"><label for="unit-tower">Torre</label><select id="unit-tower" data-unit-tower><option value="">Todas as torres</option>' +
+            settings.towers
+               .map(
+                  (tower) =>
+                     '<option value="' +
+                     tower +
+                     '"' +
+                     (P.unitTower === tower ? " selected" : "") +
+                     ">Torre " +
+                     tower +
+                     "</option>",
+               )
+               .join("") +
+            "</select></div></div>" +
+            (rows
+               ? '<div class="p-unit-table"><table><caption>Unidades cadastradas no condomínio</caption><thead><tr><th scope="col">Unidade</th><th scope="col">Torre</th><th scope="col">Andar</th><th scope="col">Ações</th></tr></thead><tbody>' +
+                 rows +
+                 "</tbody></table></div>"
+               : '<p class="empty">' +
+                 (settings.units.length
+                    ? "Nenhuma unidade encontrada para os filtros selecionados."
+                    : "Nenhuma unidade cadastrada. Cadastre a primeira unidade para começar.") +
+                 "</p>") +
+            "</div>"
+         );
+      }
+
+      function panelResidents(P) {
+         const settings = D.residentSettings;
+         const draft = settings.draft;
+         const units = D.unitSettings.list();
+         const unitLabel = (unit) =>
+            unit
+               ? unit.identificacao + " · Torre " + unit.torre
+               : "Unidade indisponível";
+         if (draft) {
+            const controls = Object.entries(settings.fields)
+               .map(([key, field]) => {
+                  const error = settings.errors[key];
+                  const attributes =
+                     ' id="resident-' +
+                     key +
+                     '" name="' +
+                     key +
+                     '"' +
+                     (field.required ? " required" : "") +
+                     (error
+                        ? ' aria-invalid="true" aria-describedby="resident-error-' +
+                          key +
+                          '"'
+                        : "");
+                  let control;
+                  if (key === "unidadeId" || key === "tipo") {
+                     const options =
+                        key === "unidadeId"
+                           ? units.map((unit) => [unit.id, unitLabel(unit)])
+                           : Object.entries(settings.types);
+                     control =
+                        "<select" +
+                        attributes +
+                        '><option value="">Selecione</option>' +
+                        options
+                           .map(
+                              ([value, label]) =>
+                                 '<option value="' +
+                                 esc(value) +
+                                 '"' +
+                                 (draft[key] === value ? " selected" : "") +
+                                 ">" +
+                                 esc(label) +
+                                 "</option>",
+                           )
+                           .join("") +
+                        "</select>";
+                  } else {
+                     const type =
+                        key === "email"
+                           ? "email"
+                           : key === "whatsapp"
+                             ? "tel"
+                             : "text";
+                     control =
+                        '<input type="' +
+                        type +
+                        '"' +
+                        attributes +
+                        ' maxlength="' +
+                        field.max +
+                        '" value="' +
+                        esc(draft[key]) +
+                        '">';
+                  }
+                  return (
+                     '<div class="p-field"><label for="resident-' +
+                     key +
+                     '">' +
+                     field.label +
+                     (field.required
+                        ? ' <span aria-hidden="true">*</span>'
+                        : " <small>(opcional)</small>") +
+                     "</label>" +
+                     control +
+                     (error
+                        ? '<p class="p-field-error" id="resident-error-' +
+                          key +
+                          '">' +
+                          esc(error) +
+                          "</p>"
+                        : "") +
+                     "</div>"
+                  );
+               })
+               .join("");
+            return (
+               '<button class="back" data-resident-back>← Voltar para Moradores</button><form class="card p-condo-form" data-resident-form novalidate><h3>' +
+               (draft.id ? "Editar morador" : "Novo morador") +
+               '</h3><p class="p-description">Os campos com * são obrigatórios. Use apenas dados fictícios.</p>' +
+               (!units.length
+                  ? '<p>Nenhuma unidade cadastrada. <button class="btn btn-ghost" type="button" data-condo-page="unidades">Ir para Unidades</button></p>'
+                  : "") +
+               '<div class="p-fields">' +
+               controls +
+               '</div><div class="p-form-actions"><button class="btn btn-ghost" type="button" data-resident-cancel>Cancelar</button>' +
+               '<button class="btn btn-primary" type="submit">' +
+               (draft.id ? "Salvar alterações" : "Cadastrar morador") +
+               "</button></div></form>"
+            );
+         }
+         const residents = settings.list(
+            P.residentSearch || "",
+            P.residentTower || "",
+         );
+         const rows = residents
+            .map(
+               (resident) =>
+                  '<tr><th scope="row">' +
+                  esc(resident.nome) +
+                  "</th><td>" +
+                  esc(unitLabel(settings.unitFor(resident.id))) +
+                  "</td><td>" +
+                  esc(settings.types[resident.tipo]) +
+                  "</td><td>" +
+                  esc(
+                     settings.formatWhatsapp(resident.whatsapp) ||
+                        "Não informado",
+                  ) +
+                  "</td><td>" +
+                  esc(resident.email || "Não informado") +
+                  '</td><td><button class="btn btn-ghost p-edit-data" data-resident-edit="' +
+                  resident.id +
+                  '" aria-label="Editar morador ' +
+                  esc(resident.nome) +
+                  '">Editar</button></td></tr>',
+            )
+            .join("");
+         return (
+            '<div class="card"><div class="p-card-heading"><h3>Moradores cadastrados</h3><button class="btn btn-primary p-edit-data" data-resident-new>Cadastrar morador</button></div>' +
+            '<div class="p-unit-filters p-fields"><div class="p-field"><label for="resident-search">Buscar morador</label><input type="search" id="resident-search" data-resident-search maxlength="100" placeholder="Nome, unidade ou WhatsApp" value="' +
+            esc(P.residentSearch || "") +
+            '"></div>' +
+            '<div class="p-field"><label for="resident-tower">Torre</label><select id="resident-tower" data-resident-tower><option value="">Todas as torres</option>' +
+            D.unitSettings.towers
+               .map(
+                  (tower) =>
+                     '<option value="' +
+                     tower +
+                     '"' +
+                     (P.residentTower === tower ? " selected" : "") +
+                     ">Torre " +
+                     tower +
+                     "</option>",
+               )
+               .join("") +
+            "</select></div></div>" +
+            (rows
+               ? '<div class="p-unit-table p-resident-table"><table><caption>Moradores e unidades vinculadas</caption><thead><tr><th scope="col">Nome</th><th scope="col">Unidade</th><th scope="col">Tipo</th><th scope="col">WhatsApp</th><th scope="col">E-mail</th><th scope="col">Ações</th></tr></thead><tbody>' +
+                 rows +
+                 "</tbody></table></div>"
+               : '<p class="empty">' +
+                 (settings.residents.length
+                    ? "Nenhum morador encontrado para os filtros selecionados."
+                    : "Nenhum morador cadastrado.") +
+                 "</p>") +
+            "</div>"
+         );
+      }
+
       function panelCondo(P) {
          const key = P.page || "geral";
          const page = CONDO_PAGES[key] || CONDO_PAGES.geral;
          let content;
          if (key === "unidades") {
-            content =
-               '<div class="card"><h3>Unidades do condomínio</h3><dl class="facts">' +
-               fact("Total de unidades", D.CONDO.unidades) +
-               fact("Torres", D.CONDO.torres) +
-               "</dl><p>O detalhamento das unidades por torre ainda não foi cadastrado.</p></div>";
+            content = panelUnits(P);
          } else if (key === "moradores") {
-            content =
-               '<div class="card"><h3>Moradora vinculada ao atendimento</h3><dl class="facts">' +
-               fact("Moradora", "Fernanda") +
-               fact("Unidade", "84B · Torre B") +
-               fact("Canal de atendimento", "WhatsApp") +
-               "</dl></div>";
+            content = panelResidents(P);
          } else if (key === "equipe") {
             content = Object.values(D.STAFF)
                .map(
@@ -253,7 +537,7 @@
                )
                .join("");
          } else {
-            content = panelGeneral(P);
+            content = panelGeneral();
          }
          return (
             '<div class="p-h"><h2>Condomínio · ' +
@@ -299,9 +583,17 @@
                title: "Condomínio · " + page.title,
                why: page.description,
                todo:
-                  P.page === "geral" && D.condoSettings.draft
-                     ? "Edite os dados e escolha <b>Salvar alterações</b> ou <b>Cancelar</b>."
-                     : "Use o menu de <b>Condomínio</b> para consultar Dados gerais, Unidades, Moradores ou Equipe. Para acompanhar os atendimentos, volte a <b>Solicitações</b>.",
+                  P.page === "moradores"
+                     ? D.residentSettings.draft
+                        ? "Preencha os dados do morador e salve ou escolha <b>Cancelar</b>. O retorno no topo leva à listagem de <b>Moradores</b>."
+                        : "Busque um morador, filtre por torre ou escolha <b>Cadastrar morador</b>. Use <b>Editar</b> para atualizar os dados e o vínculo com a unidade."
+                     : P.page === "unidades"
+                       ? D.unitSettings.draft
+                          ? "Preencha a unidade e salve ou escolha <b>Cancelar</b>. O botão de voltar retorna à listagem de <b>Unidades</b>."
+                          : "Busque uma unidade, filtre por torre ou escolha <b>Cadastrar unidade</b>. Use <b>Editar</b> para atualizar um cadastro."
+                       : P.page === "geral" && D.condoSettings.draft
+                         ? "Edite os dados e escolha <b>Salvar alterações</b> ou <b>Cancelar</b>."
+                         : "Use o menu de <b>Condomínio</b> para consultar Dados gerais, Unidades, Moradores ou Equipe. Para acompanhar os atendimentos, volte a <b>Solicitações</b>.",
             };
          }
          return null;

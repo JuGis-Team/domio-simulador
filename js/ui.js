@@ -62,6 +62,8 @@
       cancelTransition();
       clearPanelNotice();
       D.condoSettings.reset();
+      D.unitSettings.reset();
+      D.residentSettings.reset();
       pendingCondoNavigation = null;
       S = D.initialState();
       panelSignedIn = true;
@@ -454,7 +456,7 @@
       if (!snaps[k] || (k === ui.step && !ui.transition)) {
          return;
       }
-      if (D.condoSettings.draft) {
+      if (panelSettings().draft) {
          return requestCondoLeave(() => goStep(k));
       }
       cancelTransition();
@@ -1709,10 +1711,28 @@
       }, PANEL_NOTICE_DURATION);
    }
 
+   function panelSettings() {
+      if (D.residentSettings.draft) {
+         return D.residentSettings;
+      }
+      return D.unitSettings.draft ? D.unitSettings : D.condoSettings;
+   }
+
+   function focusPanelDraft() {
+      $(
+         D.residentSettings.draft
+            ? "#resident-nome"
+            : D.unitSettings.draft
+              ? "#unit-identificacao"
+              : "#condo-nome",
+         $("#panel"),
+      )?.focus();
+   }
+
    function requestCondoLeave(action) {
       cancelTransition();
-      if (!D.condoSettings.dirty()) {
-         D.condoSettings.cancel();
+      if (!panelSettings().dirty()) {
+         panelSettings().cancel();
          action();
          return;
       }
@@ -1723,16 +1743,118 @@
 
    function onCondoInput(e) {
       const input = e.target;
-      if (!panelSignedIn || !input.closest("[data-condo-form]")) {
+      if (!panelSignedIn || pendingCondoNavigation) {
          return;
       }
-      if (input.name === "cep" && /^\d{0,8}$/.test(input.value)) {
-         input.value = input.value.replace(/^(\d{5})(\d+)/, "$1-$2");
+      if (input.closest("[data-condo-form]")) {
+         if (input.name === "cep" && /^\d{0,8}$/.test(input.value)) {
+            input.value = input.value.replace(/^(\d{5})(\d+)/, "$1-$2");
+         }
+         D.condoSettings.update(input.name, input.value);
+         return;
       }
-      D.condoSettings.update(input.name, input.value);
+      if (input.closest("[data-resident-form]")) {
+         D.residentSettings.update(input.name, input.value);
+         return;
+      }
+      if (
+         ui.panel.section === "condominio" &&
+         ui.panel.page === "moradores" &&
+         !D.residentSettings.draft
+      ) {
+         if (input.matches("[data-resident-search]")) {
+            const position = input.selectionStart;
+            ui.panel.residentSearch = input.value.slice(0, 100);
+            renderPanel();
+            const search = $("#resident-search", $("#panel"));
+            search?.focus();
+            search?.setSelectionRange?.(position, position);
+         } else if (
+            input.matches("[data-resident-tower]") &&
+            (input.value === "" || D.unitSettings.towers.includes(input.value))
+         ) {
+            ui.panel.residentTower = input.value;
+            renderPanel();
+            $("#resident-tower", $("#panel"))?.focus();
+         }
+         return;
+      }
+      if (input.closest("[data-unit-form]")) {
+         D.unitSettings.update(input.name, input.value);
+         return;
+      }
+      if (
+         ui.panel.section !== "condominio" ||
+         ui.panel.page !== "unidades" ||
+         D.unitSettings.draft
+      ) {
+         return;
+      }
+      if (input.matches("[data-unit-search]")) {
+         const position = input.selectionStart;
+         ui.panel.unitSearch = input.value.slice(0, 80);
+         renderPanel();
+         const search = $("#unit-search", $("#panel"));
+         search?.focus();
+         search?.setSelectionRange?.(position, position);
+      } else if (
+         input.matches("[data-unit-tower]") &&
+         (input.value === "" || D.unitSettings.towers.includes(input.value))
+      ) {
+         ui.panel.unitTower = input.value;
+         renderPanel();
+         $("#unit-tower", $("#panel"))?.focus();
+      }
    }
 
    function onCondoSubmit(e) {
+      if (
+         D.residentSettings.draft &&
+         e.target.matches("[data-resident-form]")
+      ) {
+         e.preventDefault();
+         if (!panelSignedIn || pendingCondoNavigation) {
+            return;
+         }
+         cancelTransition();
+         const editing = !!D.residentSettings.draft.id;
+         if (!D.residentSettings.save()) {
+            renderPanel();
+            $(
+               "#resident-" + Object.keys(D.residentSettings.errors)[0],
+               $("#panel"),
+            )?.focus();
+            return;
+         }
+         ui.panel.keepScroll = false;
+         render();
+         showPanelNotice(
+            editing ? "Morador atualizado." : "Morador cadastrado.",
+         );
+         return;
+      }
+      if (D.unitSettings.draft && e.target.matches("[data-unit-form]")) {
+         e.preventDefault();
+         if (!panelSignedIn || pendingCondoNavigation) {
+            return;
+         }
+         cancelTransition();
+         const editing = !!D.unitSettings.draft.id;
+         if (!D.unitSettings.save()) {
+            renderPanel();
+            $(
+               "#unit-" + Object.keys(D.unitSettings.errors)[0],
+               $("#panel"),
+            )?.focus();
+            return;
+         }
+         ui.panel.keepScroll = false;
+         render();
+         showPanelNotice(
+            editing ? "Unidade atualizada." : "Unidade cadastrada.",
+         );
+         return;
+      }
       if (!e.target.matches("[data-condo-form]")) {
          return;
       }
@@ -1757,17 +1879,67 @@
          if (t("[data-condo-stay]")) {
             pendingCondoNavigation = null;
             renderPanel();
-            $("#condo-nome", $("#panel"))?.focus();
+            focusPanelDraft();
          } else if (t("[data-condo-discard]")) {
             const action = pendingCondoNavigation;
             pendingCondoNavigation = null;
-            D.condoSettings.cancel();
+            panelSettings().cancel();
             action();
          }
          return true;
       }
       if (!panelSignedIn) {
          return false;
+      }
+      if (ui.panel.section === "condominio" && ui.panel.page === "moradores") {
+         const edit = t("[data-resident-edit]");
+         if ((t("[data-resident-new]") || edit) && !D.residentSettings.draft) {
+            cancelTransition();
+            if (
+               D.residentSettings.begin(edit ? edit.dataset.residentEdit : null)
+            ) {
+               ui.panel.keepScroll = false;
+               render();
+               focusPanelDraft();
+            }
+            return true;
+         }
+         if (t("[data-resident-back]")) {
+            requestCondoLeave(() => {
+               render();
+            });
+            return true;
+         }
+         if (t("[data-resident-cancel]")) {
+            D.residentSettings.cancel();
+            render();
+            $("[data-resident-new]", $("#panel"))?.focus();
+            return true;
+         }
+      }
+      if (ui.panel.section === "condominio" && ui.panel.page === "unidades") {
+         const edit = t("[data-unit-edit]");
+         if ((t("[data-unit-new]") || edit) && !D.unitSettings.draft) {
+            cancelTransition();
+            if (D.unitSettings.begin(edit ? edit.dataset.unitEdit : null)) {
+               ui.panel.keepScroll = false;
+               render();
+               focusPanelDraft();
+            }
+            return true;
+         }
+         if (t("[data-unit-back]")) {
+            requestCondoLeave(() => {
+               render();
+            });
+            return true;
+         }
+         if (t("[data-unit-cancel]")) {
+            D.unitSettings.cancel();
+            render();
+            $("[data-unit-new]", $("#panel"))?.focus();
+            return true;
+         }
       }
       if (t("[data-condo-edit]")) {
          if (ui.panel.section !== "condominio" || ui.panel.page !== "geral") {
@@ -1776,7 +1948,7 @@
          cancelTransition();
          D.condoSettings.begin();
          render();
-         $("#condo-nome", $("#panel"))?.focus();
+         focusPanelDraft();
          return true;
       }
       if (t("[data-condo-cancel]")) {
@@ -1796,7 +1968,7 @@
          e.preventDefault();
          pendingCondoNavigation = null;
          renderPanel();
-         $("#condo-nome", $("#panel"))?.focus();
+         focusPanelDraft();
       } else if (e.key === "Tab") {
          e.preventDefault();
          const stay = $("[data-condo-stay]", $("#panel"));
@@ -1842,7 +2014,7 @@
          return true;
       }
       if (t("[data-panel-logout]")) {
-         if (D.condoSettings.draft) {
+         if (panelSettings().draft) {
             requestCondoLeave(() => onPanelNavigationClick(e));
             return true;
          }
@@ -1900,7 +2072,7 @@
          return;
       }
       if ((b = t("[data-case]"))) {
-         if (D.condoSettings.draft) {
+         if (panelSettings().draft) {
             return requestCondoLeave(() => onPanelClick(e));
          }
          cancelTransition();
@@ -1947,8 +2119,11 @@
          return;
       }
       if (
-         D.condoSettings.draft &&
-         (section !== "condominio" || page !== "geral")
+         panelSettings().draft &&
+         (D.residentSettings.draft ||
+            D.unitSettings.draft ||
+            section !== "condominio" ||
+            page !== "geral")
       ) {
          return requestCondoLeave(() => navigatePanel(section, page));
       }
@@ -2281,7 +2456,7 @@
       if (!w) {
          return;
       }
-      if (w !== ui.tab && D.condoSettings.draft) {
+      if (w !== ui.tab && panelSettings().draft) {
          return requestCondoLeave(() => switchTab(w));
       }
       const hadTransition = !!ui.transition;

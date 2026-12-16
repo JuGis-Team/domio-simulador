@@ -136,6 +136,10 @@
    const link = (c) => ({ label: "Ver detalhes", num: c.num });
    const anexosTxt = (n) => (n ? n + (n > 1 ? " fotos" : " foto") : "nenhum");
 
+   /** Unidade atual da persona do roteiro; o motor isolado mantém a referência inicial. */
+   D.residentApto = () =>
+      D.residentSettings?.unitFor("fernanda")?.identificacao || "84B";
+
    /* ---------- Fernanda (moradora) ---------- */
    const START_BTNS = [
       { id: "nova", label: "Nova solicitação" },
@@ -462,7 +466,7 @@
          photos,
          owner: "fernanda",
          morador: "Moradora",
-         apto: "84B",
+         apto: D.residentApto(),
          status: "novo",
          resp: null,
          prazo: null,
@@ -932,7 +936,14 @@
       if (value.startsWith("seguir:")) {
          const c = D.findCase(s, value.slice(7));
          if (!c.watchers.includes("fernanda")) c.watchers.push("fernanda");
-         tl(s, c, "seguir", "Moradora do 84B pediu para ser avisada também");
+         tl(
+            s,
+            c,
+            "seguir",
+            "Moradora do " +
+               D.residentApto() +
+               " pediu para ser avisada também",
+         );
          bot(
             s,
             "fernanda",
@@ -1031,7 +1042,9 @@
             c.resp,
             "*Solicitação #" +
                c.num +
-               " reaberta*\nA moradora do 84B disse que ainda não foi resolvido." +
+               " reaberta*\nA moradora do " +
+               c.apto +
+               " disse que ainda não foi resolvido." +
                (c.desc ? "\n“" + c.desc + "”" : "") +
                "\n\n*Quando você consegue voltar lá?*",
             {
@@ -1565,9 +1578,15 @@
                staff.area +
                ".",
          );
-         tl(s, c, "avisado", "Moradora do 84B avisada no WhatsApp", {
-            channel: true,
-         });
+         tl(
+            s,
+            c,
+            "avisado",
+            "Moradora do " + D.residentApto() + " avisada no WhatsApp",
+            {
+               channel: true,
+            },
+         );
       }
    }
 

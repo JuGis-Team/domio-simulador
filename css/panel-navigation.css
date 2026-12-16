@@ -234,6 +234,33 @@ button.p-user {
    padding: 6px 10px;
    font-size: 12px;
 }
+.p-unit-filters {
+   margin: 20px 0;
+}
+.p-unit-filters .p-field:first-child {
+   grid-column: auto;
+}
+.p-unit-table {
+   overflow-x: auto;
+}
+.p-unit-table table {
+   width: 100%;
+   border-collapse: collapse;
+   font-size: 13px;
+}
+.p-unit-table th,
+.p-unit-table td {
+   padding: 12px;
+   border-bottom: 1px solid var(--border);
+   text-align: left;
+   overflow-wrap: anywhere;
+}
+.p-unit-table thead {
+   background: var(--accent);
+}
+.p-unit-table tbody th {
+   font-weight: 500;
+}
 .p-fields {
    display: grid;
    grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -373,4 +400,14 @@ button.p-user {
 .p-admin-content h3,
 .p-admin-content dd {
    overflow-wrap: anywhere;
+}
+
+.p-unit-table caption {
+   text-align: left;
+   color: var(--muted-foreground);
+   margin-bottom: 12px;
+}
+
+.p-resident-table table {
+   min-width: 680px;
 }

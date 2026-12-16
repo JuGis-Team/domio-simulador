@@ -15,6 +15,8 @@ function setup() {
       "engine.js",
       "condo-settings.js",
       "data.js",
+      "unit-settings.js",
+      "resident-settings.js",
       "panel-navigation.js",
    ]) {
       vm.runInContext(
