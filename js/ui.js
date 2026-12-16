@@ -1771,6 +1771,17 @@
       if (!panelSignedIn || pendingCondoNavigation) {
          return;
       }
+      if (input.closest("[data-profile-form]")) {
+         if (input.name === "whatsapp" && e.type === "input") {
+            input.value = D.profileSettings.formatWhatsapp(input.value);
+         }
+         D.profileSettings.update(input.name, input.value);
+         return;
+      }
+      if (input.closest("[data-profile-password-form]")) {
+         D.profileSettings.updatePassword(input.name, input.value);
+         return;
+      }
       if (input.closest("[data-condo-form]")) {
          if (input.name === "cep" && /^\d{0,8}$/.test(input.value)) {
             input.value = input.value.replace(/^(\d{5})(\d+)/, "$1-$2");
@@ -1853,6 +1864,39 @@
          ui.panel.accountOpen = false;
          ui.panel.keepScroll = false;
          render();
+         return;
+      }
+      const profileForm = e.target.matches("[data-profile-form]");
+      const passwordForm = e.target.matches("[data-profile-password-form]");
+      if (profileForm || passwordForm) {
+         e.preventDefault();
+         if (!panelSignedIn || pendingCondoNavigation) {
+            return;
+         }
+         const settings = D.profileSettings;
+         if (passwordForm ? !settings.passwordDraft : !settings.draft) {
+            return;
+         }
+         cancelTransition();
+         if (!(passwordForm ? settings.savePassword() : settings.save())) {
+            renderPanel();
+            const errors = passwordForm
+               ? settings.passwordErrors
+               : settings.errors;
+            const prefix = passwordForm ? "#profile-password-" : "#profile-";
+            $(prefix + Object.keys(errors)[0], $("#panel"))?.focus();
+            return;
+         }
+         render();
+         $(
+            passwordForm ? "[data-profile-password]" : "[data-profile-edit]",
+            $("#panel"),
+         )?.focus();
+         showPanelNotice(
+            passwordForm
+               ? "Alteração de senha simulada."
+               : "Perfil atualizado.",
+         );
          return;
       }
       if (D.staffSettings.draft && e.target.matches("[data-staff-form]")) {

@@ -8,13 +8,34 @@
    const fields = {
       nome: { label: "Nome", required: true, min: 2, max: 100 },
       email: { label: "E-mail", required: true, max: 254 },
-      whatsapp: { label: "WhatsApp", max: 25 },
+      whatsapp: { label: "WhatsApp" },
    };
    let values;
    let draft = null;
    let errors = {};
    let passwordDraft = null;
    let passwordErrors = {};
+   function phoneDigits(value) {
+      return value.replace(/[\s()-]/g, "");
+   }
+
+   /** Formata o telefone com DDD e preserva valores inválidos para a validação. */
+   function formatWhatsapp(value) {
+      const digits = phoneDigits(value);
+      if (!/^\d{3,11}$/.test(digits)) {
+         return digits;
+      }
+
+      const ddd = digits.slice(0, 2);
+      const number = digits.slice(2);
+      const split = number.length === 9 ? 5 : 4;
+      const formatted =
+         number.length > split
+            ? number.slice(0, split) + "-" + number.slice(split)
+            : number;
+      return "(" + ddd + ") " + formatted;
+   }
+
    function reset() {
       values = { ...initial };
       draft = null;
@@ -24,6 +45,7 @@
    }
    window.Domio.profileSettings = {
       fields,
+      formatWhatsapp,
       get values() {
          return { ...values };
       },
@@ -69,8 +91,13 @@
          }
          if (next.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next.email))
             errors.email = "Informe um e-mail válido.";
-         if (next.whatsapp && !/^\+?[\d\s().-]+$/.test(next.whatsapp))
-            errors.whatsapp = "Informe um WhatsApp válido.";
+         const phone = phoneDigits(next.whatsapp);
+         if (next.whatsapp && !/^[1-9]{2}\d{8,9}$/.test(phone)) {
+            errors.whatsapp =
+               "Informe o DDD de dois dígitos e um número de WhatsApp com 8 ou 9 dígitos.";
+         } else if (phone) {
+            next.whatsapp = formatWhatsapp(phone);
+         }
          if (Object.keys(errors).length) return false;
          values = next;
          draft = null;
