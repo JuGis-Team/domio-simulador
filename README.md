@@ -25,6 +25,13 @@ O Prettier formata os arquivos compatíveis ao salvar, com três espaços por n�
 - O relógio começa na data local do dispositivo capturada ao abrir a página, às 08:40. O histórico acompanha essa data, preservando os intervalos originais. O tempo avança pelas ações; "Recomeçar" mantém a data capturada na abertura.
 - "Anotações" mostra o que é mensagem modelo da Meta, hipótese e imagem ilustrativa. "Recomeçar" volta ao início.
 
+## Validação dos fluxos
+
+Execute `node --test tests/*.test.cjs` para verificar o relógio e a conclusão das tarefas.
+Na interface, percorra as seis etapas e confira o guia ao concluir sem registro ou com texto, áudio ou foto.
+Os botões usados e substituídos permanecem visíveis e desativados; escreva "tarefas" para acessar as outras tarefas abertas, inclusive durante uma conclusão.
+Ao selecionar outra tarefa, o registro de conclusão ainda não enviado é descartado.
+
 ## Estrutura
 
 `js/engine.js` regras e textos das mensagens · `js/data.js` condomínio, casos e conversas fictícias · `js/ui.js` etapas e telas · `css/style.css` visual.

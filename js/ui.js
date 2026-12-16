@@ -168,7 +168,7 @@
             todo:
                "Toque em <b>Concluído</b> no WhatsApp do " +
                N +
-               ", escolha a foto e confirme.",
+               ". O registro de foto, texto ou áudio é opcional.",
             sees: {
                fernanda:
                   "Nenhuma mensagem nova. Ela não precisou perguntar nada.",
@@ -421,9 +421,9 @@
                const B = S.bot[who];
                const tr =
                   B && B.pending
-                     ? "Era um cano rachado no teto da garagem. Troquei o trecho e sequei a vaga 32."
+                     ? STAFF_EXAMPLES.completion
                      : B && B.askDuvida
-                       ? "Fui na vaga 32 e não achei o vazamento. É no teto ou no chão?"
+                       ? STAFF_EXAMPLES.question
                        : null;
                if (tr)
                   dispatch({ type: "user_audio", who, text: tr, dur: "0:07" });
@@ -447,11 +447,18 @@
       el.addEventListener("click", (e) => onPhoneClick(e, el, who));
    }
 
+   const STAFF_EXAMPLES = {
+      question: "Fui na vaga 32 e não achei o vazamento. É no teto ou no chão?",
+      completion:
+         "Era um cano rachado no teto da garagem. Troquei o trecho e sequei a vaga 32.",
+   };
+
    const AUDIO = {
       idle: "Oi, tem água vazando na garagem, perto da vaga 32. Já faz uns dois dias.",
       start: "Oi, tem água vazando na garagem, perto da vaga 32. Já faz uns dois dias.",
       desc: "Oi, tem água vazando na garagem, perto da vaga 32. Já faz uns dois dias.",
       onde: "Na garagem, perto da vaga 32",
+      reply: "É no teto, acima da vaga 32. A água pinga perto da parede.",
    };
 
    function acceptSuggestion(el) {
@@ -468,6 +475,10 @@
       const b = e.target.closest("[data-btn]");
       if (b && !b.disabled) {
          const value = b.dataset.btn;
+         const message = S.chats[who].find((m) => m.id === b.dataset.msg);
+         if (!D.canChoose(S, who, message, value)) {
+            return;
+         }
          dispatch({
             type: "user_choice",
             who,
@@ -560,7 +571,9 @@
                      (sh.sel === r.id ? " sel" : "") +
                      '" data-row="' +
                      r.id +
-                     '"><span>' +
+                     '" ' +
+                     (D.canChoose(S, who, m, r.id) ? "" : "disabled") +
+                     "><span>" +
                      esc(r.label) +
                      (r.desc ? "<small>" + esc(r.desc) + "</small>" : "") +
                      '</span><i class="radio"></i></button>',
@@ -599,7 +612,7 @@
          "</div></div>";
    }
 
-   function msgHtml(m, prev, isNew, cta) {
+   function msgHtml(m, prev, isNew, cta, who) {
       let out = "";
       const newDay = !prev || D.dayStart(prev.t) !== D.dayStart(m.t);
       if (newDay)
@@ -645,7 +658,9 @@
             '<button class="list-btn" data-list="' +
             m.id +
             '" ' +
-            (m.answered ? "disabled" : "") +
+            (m.list.rows.some((r) => D.canChoose(S, who, m, r.id))
+               ? ""
+               : "disabled") +
             ">" +
             I.list +
             esc(m.list.button) +
@@ -679,7 +694,7 @@
                      '" data-label="' +
                      esc(b.label) +
                      '" ' +
-                     (m.answered ? "disabled" : "") +
+                     (D.canChoose(S, who, m, b.id) ? "" : "disabled") +
                      ' class="' +
                      (m.answered === b.id ? "chosen" : "") +
                      '">' +
@@ -861,12 +876,23 @@
 
    // texto sugerido quando a próxima ação é escrever
    function suggestionFor(who) {
-      if (who !== "fernanda")
-         return S.bot[who] && S.bot[who].askPrazo && actorOf(ui.step, S) === who
+      if (who !== "fernanda") {
+         const staff = S.bot[who];
+         if (staff?.askDuvida) {
+            return STAFF_EXAMPLES.question;
+         }
+         if (["note", "more"].includes(staff?.pending?.step)) {
+            return STAFF_EXAMPLES.completion;
+         }
+         return staff?.askPrazo && actorOf(ui.step, S) === who
             ? "5 dias"
             : null;
-      if (actorOf(ui.step, S) !== "fernanda") return null;
+      }
       const st = S.bot.fernanda.step;
+      if (st === "reply") {
+         return AUDIO.reply;
+      }
+      if (actorOf(ui.step, S) !== "fernanda") return null;
       if (ui.step === 1 && st === "idle") return "Oi";
       if (st === "desc") return "Vazamento na garagem, perto da vaga 32";
       return null;
@@ -900,6 +926,12 @@
    function todoNow(inf) {
       const staffKey = staffOf(S);
       const N = D.STAFF[staffKey].nome;
+      if (ui.tab === "fernanda" && S.bot.fernanda.step === "reply") {
+         return "Responda à dúvida por texto ou áudio. Aperte <kbd>→</kbd> para usar o exemplo e envie, ou toque no <b>microfone</b> com o campo vazio para enviar um áudio simulado.";
+      }
+      if (ui.tab === staffKey && S.bot[staffKey].askDuvida) {
+         return "Escreva a dúvida ou grave um áudio para enviar à moradora. Use <kbd>Tab</kbd> ou <kbd>→</kbd> para preencher o exemplo de texto. Se tocou sem querer, escolha <b>Voltar à tarefa</b>.";
+      }
       if (ui.step === 1) {
          const st = S.bot.fernanda.step;
          const t = {
@@ -947,29 +979,46 @@
                (liveCase(S) || {}).num +
                "</b>."
             );
-         if (
-            last &&
-            last.buttons &&
-            !last.answered &&
-            last.buttons[0].id.startsWith("concl")
-         )
-            return "Toque em <b>Concluído</b>.";
-         if (S.bot[staffKey].awaitPhoto)
-            return "Escolha a foto <b>sugerida</b> (ou escreva uma observação).";
-         if (
-            last &&
-            last.buttons &&
-            !last.answered &&
-            last.buttons[0].id.startsWith("sphoto")
-         )
-            return "Toque em <b>Enviar foto</b>. Quando não dá para fotografar, <b>Escrever o que fez</b> registra em texto ou áudio.";
-         if (
-            last &&
-            last.buttons &&
-            !last.answered &&
-            last.buttons[0].id.startsWith("cfin")
-         )
-            return "Toque em <b>Concluir agora</b>.";
+         const pending = S.bot[staffKey].pending;
+         if (last?.list && !last.answered) {
+            return "Toque em <b>Ver tarefas</b> e escolha a solicitação que deseja atender.";
+         }
+         if (pending) {
+            const task = " para a tarefa <b>#" + pending.num + "</b>";
+            switch (pending.step) {
+               case "choice":
+                  return (
+                     "Escolha <b>Enviar foto</b>, <b>Escrever o que fez</b> ou <b>Só concluir</b>" +
+                     task +
+                     ". O registro é opcional."
+                  );
+               case "note":
+                  return (
+                     "Escreva o que foi feito. Use <kbd>Tab</kbd> ou <kbd>→</kbd> para preencher o exemplo, ou toque no <b>microfone</b> para gravar um áudio" +
+                     task +
+                     "."
+                  );
+               case "photo":
+                  return (
+                     "Escolha a foto <b>sugerida</b> ou escreva uma observação" +
+                     task +
+                     "."
+                  );
+               case "more":
+                  return (
+                     "Adicione uma foto, escreva uma observação ou grave um áudio. Use <kbd>Tab</kbd> ou <kbd>→</kbd> para preencher o exemplo de texto" +
+                     task +
+                     "."
+                  );
+               case "confirm":
+                  return (
+                     "Toque em <b>Concluir agora</b> ou <b>Adicionar mais</b>" +
+                     task +
+                     "."
+                  );
+            }
+         }
+         return "Toque em <b>Concluído</b> na tarefa que deseja finalizar. Para acessar as outras, escreva <b>tarefas</b>.";
       }
       return inf.todo;
    }
@@ -980,7 +1029,13 @@
       const chat = S.chats[who];
       for (let i = chat.length - 1; i >= 0; i--) {
          const m = chat[i];
-         if ((m.buttons || m.list) && !m.answered) return m.id;
+         if (
+            (m.buttons || m.list?.rows || []).some((b) =>
+               D.canChoose(S, who, m, b.id),
+            )
+         ) {
+            return m.id;
+         }
          if (m.dir === "out") return null;
       }
       return null;
@@ -997,7 +1052,7 @@
       chat.forEach((m, i) => {
          const isNew = !seen.has(m.id);
          if (isNew) hasNew = true;
-         html += msgHtml(m, chat[i - 1], isNew, m.id === cta);
+         html += msgHtml(m, chat[i - 1], isNew, m.id === cta, who);
       });
       const body = $(".wa-body", el);
       const visible = ui.tab === who;
@@ -1005,7 +1060,13 @@
       const sig =
          chat.length +
          ":" +
-         chat.map((m) => (m.answered ? 1 : 0)).join("") +
+         chat
+            .map((m) =>
+               (m.buttons || m.list?.rows || [])
+                  .map((b) => (D.canChoose(S, who, m, b.id) ? 1 : 0))
+                  .join(""),
+            )
+            .join("") +
          ":" +
          D.dayStart(S.clock) +
          ":" +

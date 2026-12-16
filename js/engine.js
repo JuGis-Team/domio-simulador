@@ -1076,6 +1076,57 @@
          },
       );
    };
+   // Uma mensagem substituída permanece no histórico, sem aceitar novas ações.
+   function disableTaskButtons(s, who, num) {
+      s.chats[who].forEach((m) => {
+         if (m.buttons?.some((b) => Number(b.id.split(":")[1]) === num)) {
+            m.disabled = true;
+         }
+      });
+   }
+
+   /** Verifica a opção da mensagem e o estado atual antes de renderizar ou executar a ação. */
+   D.canChoose = function (s, who, m, value) {
+      if (!m || m.answered || m.disabled) {
+         return false;
+      }
+      const options = m.buttons || m.list?.rows || [];
+      if (!options.some((option) => option.id === value)) {
+         return false;
+      }
+      if (!D.STAFF[who]) {
+         return true;
+      }
+      const [kind, n] = value.split(":");
+      const c = D.findCase(s, n);
+      if (!c || c.resp !== who || !D.isOpen(c)) {
+         return false;
+      }
+      if (kind === "task") {
+         return true;
+      }
+      if (kind === "prazo" || kind === "pconf") {
+         return ["atribuido", "reaberto"].includes(c.status);
+      }
+      if (c.status !== "andamento") {
+         return false;
+      }
+      if (kind === "dcancel") {
+         return s.bot[who].askDuvida === c.num;
+      }
+      const pending = s.bot[who].pending;
+      if (kind === "concl" || kind === "duvida") {
+         return !pending || pending.num !== c.num;
+      }
+      if (!pending || pending.num !== c.num) {
+         return false;
+      }
+      if (["sphoto", "snote", "snophoto"].includes(kind)) {
+         return pending.step === "choice";
+      }
+      return ["cfin", "cmore"].includes(kind) && pending.step === "confirm";
+   };
+
    function showTask(s, who, c) {
       const btns =
          c.status === "atribuido" || c.status === "reaberto"
@@ -1100,6 +1151,8 @@
    }
 
    function askFinish(s, who, c) {
+      disableTaskButtons(s, who, c.num);
+      s.bot[who].pending.step = "confirm";
       bot(s, who, "Recebido. Posso concluir a tarefa " + tag(c) + "?", {
          buttons: [
             { id: "cfin:" + c.num, label: "Concluir agora" },
@@ -1116,12 +1169,24 @@
       const staff = D.STAFF[who];
       const B = s.bot[who];
       // tocou em outra tarefa: o texto que viria para a anterior não pode cair na errada
-      if (["prazo", "pconf", "duvida", "concl", "task"].includes(kind)) {
+      if (
+         ["prazo", "pconf", "duvida", "concl", "task", "dcancel"].includes(kind)
+      ) {
+         if (B.askDuvida) {
+            disableTaskButtons(s, who, B.askDuvida);
+         }
          B.askPrazo = null;
          B.askDuvida = null;
-         if (B.pending && B.pending.num !== c.num) B.pending = null;
+         if (B.pending) {
+            disableTaskButtons(s, who, B.pending.num);
+            B.pending = null;
+         }
+         B.awaitPhoto = null;
+         disableTaskButtons(s, who, c.num);
       }
-      if (kind === "task") return showTask(s, who, c);
+      if (kind === "task" || kind === "dcancel") {
+         return showTask(s, who, c);
+      }
       if (kind === "prazo" && extra === "outro") {
          B.askPrazo = c.num;
          bot(
@@ -1214,13 +1279,14 @@
                tag(c) +
                ". Pode ser texto, áudio ou foto.\nEu passo para a moradora sem mostrar o seu número, e a resposta chega aqui.",
             {
+               buttons: [{ id: "dcancel:" + c.num, label: "Voltar à tarefa" }],
                note: "O Dômio faz a ponte: equipe e moradores não trocam telefone, e a conversa fica no histórico da solicitação.",
             },
          );
          return;
       }
       if (kind === "concl") {
-         B.pending = { num: c.num, photos: [], notes: [] };
+         B.pending = { num: c.num, photos: [], notes: [], step: "choice" };
          // nem todo serviço dá foto (elétrica, configuração de equipamento): escrever ou gravar áudio vale igual (D-048)
          bot(
             s,
@@ -1237,6 +1303,7 @@
          return;
       }
       if (kind === "snote") {
+         B.pending.step = "note";
          bot(
             s,
             who,
@@ -1245,6 +1312,7 @@
          return;
       }
       if (kind === "sphoto" || kind === "cmore") {
+         B.pending.step = kind === "sphoto" ? "photo" : "more";
          bot(
             s,
             who,
@@ -1261,10 +1329,15 @@
    function finish(s, who, c) {
       const staff = D.STAFF[who];
       const B = s.bot[who];
-      const P =
-         B.pending && B.pending.num === c.num
-            ? B.pending
-            : { photos: [], notes: [] };
+      if (
+         c.resp !== who ||
+         c.status !== "andamento" ||
+         B.pending?.num !== c.num
+      ) {
+         return;
+      }
+      const P = B.pending;
+      disableTaskButtons(s, who, c.num);
       B.awaitPhoto = null;
       B.pending = null;
       c.status = "aguardando";
@@ -1359,6 +1432,7 @@
    }
    function askMorador(s, who, c, text, photo) {
       const B = s.bot[who];
+      disableTaskButtons(s, who, c.num);
       B.askDuvida = null;
       c.waiting = true;
       tl(
@@ -1419,6 +1493,9 @@
    }
    function staffText(s, who, text) {
       const B = s.bot[who];
+      if (/^tarefas$/i.test(text.trim())) {
+         return taskList(s, who, "Suas tarefas abertas:");
+      }
       if (B.askDuvida)
          return askMorador(s, who, D.findCase(s, B.askDuvida), text);
       if (B.askPrazo) {
@@ -1485,8 +1562,10 @@
             return s;
          }
          case "user_choice": {
-            const m = s.chats[a.who].find((x) => x.id === a.msgId);
-            if (!m || m.answered) return s;
+            const m = s.chats[a.who]?.find((x) => x.id === a.msgId);
+            if (!D.canChoose(s, a.who, m, a.value)) {
+               return s;
+            }
             m.answered = a.value;
             tick(s);
             const quote = (m.text || "").split("\n")[0].replace(/[*_]/g, "");
