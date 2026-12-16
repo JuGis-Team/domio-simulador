@@ -1,17 +1,19 @@
-/* Dômio · simulador · dados fictícios (condomínio, casos de novembro, conversas anteriores, imagens) */
+/* Dômio · simulador · dados fictícios (condomínio, casos históricos, conversas anteriores, imagens) */
 (function () {
    const D = (window.Domio = window.Domio || {});
 
-   // 'MM-DD HH:MM' em 2026 → ms (UTC = horário da simulação)
+   // Preserva a distância em dias do histórico em relação ao início original.
+   const historyOffset = D.START - Date.UTC(2026, 11, 7, 8, 40);
+   // 'MM-DD HH:MM' na base de 2026 → ms no calendário da simulação.
    const T = (s) => {
       const [md, hm] = s.split(" ");
       const [mo, d] = md.split("-").map(Number);
       const [h, mi] = (hm || "09:00").split(":").map(Number);
-      return Date.UTC(2026, mo - 1, d, h, mi);
+      return Date.UTC(2026, mo - 1, d, h, mi) + historyOffset;
    };
    const EOD = (md) => T(md + " 23:59");
 
-   // casos de novembro e os abertos no início da simulação
+   // casos históricos e os abertos no início da simulação
    const CASES = [
       // num, cat, local (sem uso desde a D-043: o lugar está na descrição), desc, morador, apto, resp, aberto, atribuído, prazo, assumido, concluído, confirmado, extra
       [
@@ -210,7 +212,7 @@
          "11-30 09:30",
          "11-30 10:00",
       ],
-      // abertos em 07/12, 08:40
+      // abertos no início da simulação
       [
          124,
          "manutencao",
@@ -535,13 +537,15 @@
          "prazo:124:outro",
          "3 dias",
          "12-01 09:00",
-         "até sexta, 04/12",
+         "até " + D.fmtDayLong(EOD("12-04")),
       );
       M(
          "joao",
          "12-05 08:00",
          "in",
-         "Lembrete: a tarefa *#124* (ralo do salão de festas) passou da previsão de sexta, 04/12. Quando terminar, toque em *Concluído* na mensagem acima.",
+         "Lembrete: a tarefa *#124* (ralo do salão de festas) passou da previsão de " +
+            D.fmtDayLong(EOD("12-04")) +
+            ". Quando terminar, toque em *Concluído* na mensagem acima.",
          { template: true },
       );
       task(
@@ -555,7 +559,7 @@
          "prazo:121:outro",
          "3 dias",
          "12-05 19:30",
-         "até terça, 08/12",
+         "até " + D.fmtDayLong(EOD("12-08")),
       );
       task(
          "joao",
@@ -568,7 +572,7 @@
          "prazo:126:outro",
          "3 dias",
          "12-07 07:30",
-         "até quinta, 10/12",
+         "até " + D.fmtDayLong(EOD("12-10")),
       );
       // porteiro · tarefa aguardando
       task(

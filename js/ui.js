@@ -363,7 +363,7 @@
             D.weekday(t) +
             (["sábado", "domingo"].includes(D.weekday(t)) ? "" : "-feira")
          );
-      return D.fmtDM(t) + "/2026";
+      return D.fmtDM(t) + "/" + new Date(t).getUTCFullYear();
    }
 
    /* ---------- celulares ---------- */
@@ -1050,7 +1050,8 @@
       (D.isLate(S, c) ? ' <span class="pill late">Atrasada</span>' : "");
    const inMonth = (t) =>
       t != null &&
-      new Date(t).getUTCMonth() === new Date(S.clock).getUTCMonth();
+      new Date(t).getUTCMonth() === new Date(S.clock).getUTCMonth() &&
+      new Date(t).getUTCFullYear() === new Date(S.clock).getUTCFullYear();
    const FILTERS = {
       abertos: { label: "Abertas", f: (c) => D.isOpen(c) },
       andamento: {
@@ -1111,7 +1112,11 @@
          ["Aguardando síndico", cnt((c) => c.status === "novo"), ""],
          ["Atrasadas", late, late ? "alert" : ""],
          [
-            "Concluídas em dezembro",
+            "Concluídas em " +
+               new Intl.DateTimeFormat("pt-BR", {
+                  month: "long",
+                  timeZone: "UTC",
+               }).format(new Date(S.clock)),
             cnt(
                (c) =>
                   ["aguardando", "fechado"].includes(c.status) &&

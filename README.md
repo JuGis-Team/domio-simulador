@@ -22,6 +22,7 @@ O Prettier formata os arquivos compatíveis ao salvar, com três espaços por n�
 - O botão que deve ser tocado pisca. Clicar numa etapa já feita volta no tempo.
 - IA assistiva (D-044): a moradora conta o problema em texto livre ou áudio; a "IA" propõe categoria, lugar e resumo, aponta solicitação parecida e transcreve o áudio. **No simulador a leitura é roteirizada por palavras-chave**, para a demonstração ser previsível; as anotações azuis marcadas "IA" mostram onde ela age. Sem certeza, cai no menu.
 - Revisão de 13/12: menu de 3 botões, sem lista de lugares (D-043), foto ou vídeo, resumo para confirmar antes de abrir, imagem de status com os dados, página de status por link ("Ver detalhes"), "ajuda" a qualquer momento (gestão ou Suporte Dômio) e conclusão com confirmação do executor.
+- O relógio começa na data local do dispositivo capturada ao abrir a página, às 08:40. O histórico acompanha essa data, preservando os intervalos originais. O tempo avança pelas ações; "Recomeçar" mantém a data capturada na abertura.
 - "Anotações" mostra o que é mensagem modelo da Meta, hipótese e imagem ilustrativa. "Recomeçar" volta ao início.
 
 ## Estrutura

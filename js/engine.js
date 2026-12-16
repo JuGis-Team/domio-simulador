@@ -8,7 +8,16 @@
       DAY = 24 * H;
    Object.assign(D, { MIN, H, DAY });
 
-   D.START = Date.UTC(2026, 11, 7, 8, 40); // seg., 07/12/2026, 08:40
+   // Captura a data local do dispositivo uma vez por abertura. UTC representa o horário
+   // fictício, sem conversão de fuso ao exibir datas ou avançar pelas ações.
+   const today = new Date();
+   D.START = Date.UTC(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate(),
+      8,
+      40,
+   );
 
    D.CONDO = {
       nome: "Residencial Parque das Acácias",
