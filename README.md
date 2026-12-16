@@ -4,9 +4,11 @@ Protótipo de alta fidelidade, guiado por etapas: uma solicitação (vazamento n
 Decisões de referência: D-031 a D-039. A especificação original não faz parte deste repositório.
 
 ## Abrir
+
 Dois cliques em `index.html` (Chrome ou Safari). Não precisa instalar nada nem de internet.
 
 ## Como funciona
+
 - 6 etapas no topo. A tela de quem age abre sozinha, com um aviso ("agora é com o zelador").
 - Abas para ver o que cada pessoa vê na mesma etapa. A explicação ao lado diz o que fazer e o que cada um vê.
 - O botão que deve ser tocado pisca. Clicar numa etapa já feita volta no tempo.
@@ -15,6 +17,7 @@ Dois cliques em `index.html` (Chrome ou Safari). Não precisa instalar nada nem 
 - "Anotações" mostra o que é mensagem modelo da Meta, hipótese e imagem ilustrativa. "Recomeçar" volta ao início.
 
 ## Estrutura
+
 `js/engine.js` regras e textos das mensagens · `js/data.js` condomínio, casos e conversas fictícias · `js/ui.js` etapas e telas · `css/style.css` visual.
 
 ## Publicação no GitHub Pages
