@@ -2016,6 +2016,30 @@
             return true;
          }
       }
+      if (t("[data-profile-edit]")) {
+         D.profileSettings.begin();
+         render();
+         $("#profile-nome", $("#panel"))?.focus();
+         return true;
+      }
+      if (t("[data-profile-cancel]")) {
+         D.profileSettings.cancel();
+         render();
+         $("[data-profile-edit]", $("#panel"))?.focus();
+         return true;
+      }
+      if (t("[data-profile-password]")) {
+         D.profileSettings.beginPassword();
+         render();
+         $("#profile-password-atual", $("#panel"))?.focus();
+         return true;
+      }
+      if (t("[data-profile-password-cancel]")) {
+         D.profileSettings.cancelPassword();
+         render();
+         $("[data-profile-password]", $("#panel"))?.focus();
+         return true;
+      }
       if (t("[data-condo-edit]")) {
          if (ui.panel.section !== "condominio" || ui.panel.page !== "geral") {
             return true;

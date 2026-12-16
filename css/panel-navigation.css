@@ -124,8 +124,17 @@ button.p-user {
    background: var(--background);
    box-shadow: 0 8px 24px rgba(24, 24, 27, 0.12);
 }
-.p-account-menu .p-nav + .p-nav {
-   border-top: 1px solid var(--border);
+.p-account-divider {
+   height: 1px;
+   margin: 2px 4px;
+   background: var(--border);
+}
+.p-account-menu .p-nav-logout {
+   color: var(--destructive);
+}
+.p-account-menu .p-nav-logout:hover {
+   color: var(--destructive);
+   background: var(--destructive-muted);
 }
 .p-description,
 .p-admin-content .card p {

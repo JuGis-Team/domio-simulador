@@ -85,6 +85,7 @@ function setup() {
       "panel-fields.js",
       "panel-select.js",
       "panel-login.js",
+      "profile-settings.js",
       "panel-navigation.js",
    ]) {
       vm.runInContext(
@@ -255,20 +256,29 @@ for (const [page, title] of Object.entries({
    );
 }
 
-test("Perfil mostra somente os dados e a saída, com retorno à lista filtrada", () => {
+test("Meu perfil permite edição e senha simulada sem botão de saída na tela", () => {
    const { api, click, html, guide } = setup();
    click("data-filter", "concluidos");
    const state = JSON.stringify(api.state());
 
    click("data-nav", "perfil");
 
-   assert.match(html(), /<h3>Dados do perfil<\/h3>/);
+   assert.match(html(), /Dados do meu perfil/);
    assert.match(html(), /Perfil de acesso/);
    assert.doesNotMatch(html(), /class="back"/);
-   assert.match(html(), /data-panel-logout>Sair/);
+   assert.doesNotMatch(html(), /data-panel-logout>Sair/);
+   assert.match(html(), /data-profile-edit/);
+   assert.match(html(), /data-profile-password/);
+   click("data-profile-edit");
+   assert.match(html(), /data-profile-form/);
+   click("data-profile-cancel");
+   click("data-profile-password");
+   assert.match(html(), /data-profile-password-form/);
+   click("data-profile-password-cancel");
    assert.match(html(), /data-nav="perfil" aria-current="page"/);
-   assert.doesNotMatch(html(), /Alterar senha|Segurança|type="password"|<form/);
-   assert.match(guide(), /Consulte os dados do perfil/);
+   assert.match(html(), /Alterar senha/);
+   assert.doesNotMatch(html(), /type="password"|<form/);
+   assert.match(guide(), /Consulte ou edite seus dados/);
    click("data-nav", "pedidos");
    assert.equal(api.ui().panel.filter, "concluidos");
    assert.equal(JSON.stringify(api.state()), state);
@@ -461,7 +471,7 @@ test("Meu perfil abre pelo menu da conta e preserva o filtro das solicitações"
    click("data-nav", "perfil");
 
    assert.equal(api.ui().panel.accountOpen, false);
-   assert.match(html(), /<h3>Dados do perfil<\/h3>/);
+   assert.match(html(), /Dados do meu perfil/);
    assert.equal(JSON.stringify(api.state()), state);
    click("data-nav", "pedidos");
    assert.equal(api.ui().panel.filter, "atrasados");
@@ -568,7 +578,7 @@ test("salva Dados gerais e atualiza sidebar, cabeçalho e Perfil sem avançar a 
    assert.equal(JSON.stringify(api.state()), state);
    click("data-nav", "perfil");
    assert.match(html(), /Condomínio Ipê/);
-   assert.match(html(), /Campinas/);
+   assert.match(html(), /E-mail/);
    assert.deepEqual(storageReads, ["domio-guia"]);
 });
 

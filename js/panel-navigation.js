@@ -105,14 +105,16 @@
             ">" +
             NAV_ICONS.user +
             "Meu perfil</button>" +
-            '<button class="p-nav" data-panel-logout>' +
+            '<span class="p-account-divider" aria-hidden="true"></span><button class="p-nav p-nav-logout" data-panel-logout>' +
             NAV_ICONS.logout +
             "Sair</button></div>" +
             '<button class="p-user' +
             (section === "perfil" ? " on" : "") +
             '" data-panel-account aria-controls="panel-account-menu" aria-expanded="' +
             accountOpen +
-            '"><i aria-hidden="true">SI</i><span><b>Síndico</b><small>Minha conta</small></span>' +
+            '"><i aria-hidden="true">SI</i><span><b>' +
+            esc(D.profileSettings.values.nome) +
+            "</b><small>Minha conta</small></span>" +
             NAV_ICONS.chevron +
             "</button>" +
             "</div></div></aside>"
@@ -463,15 +465,72 @@
       }
 
       function panelProfile() {
-         return (
-            '<div class="p-h"><h2>Perfil</h2></div><div class="card"><h3>Dados do perfil</h3><dl class="facts">' +
-            fact("Perfil de acesso", "Síndico") +
-            fact("Condomínio", esc(D.CONDO.nome)) +
-            fact("Cidade", esc(D.CONDO.cidade)) +
-            "</dl></div>" +
-            '<div class="p-profile-actions">' +
-            '<button class="btn btn-ghost" data-panel-logout>Sair</button></div>'
-         );
+         const settings = D.profileSettings;
+         const draft = settings.draft;
+         const profile = settings.values;
+         if (draft) {
+            const controls = Object.entries(settings.fields)
+               .map(([key, definition]) =>
+                  fields.field({
+                     id: "profile-" + key,
+                     name: key,
+                     ...definition,
+                     value: draft[key],
+                     error: settings.errors[key],
+                     type:
+                        key === "email"
+                           ? "email"
+                           : key === "whatsapp"
+                             ? "tel"
+                             : "text",
+                     autocomplete:
+                        key === "email"
+                           ? "email"
+                           : key === "whatsapp"
+                             ? "tel"
+                             : "name",
+                  }),
+               )
+               .join("");
+            return (
+               '<div class="p-h"><h2>Meu perfil</h2></div><form class="card p-condo-form" data-profile-form novalidate><h3>Dados do perfil</h3><p class="p-description">Os dados são mantidos nesta sessão.</p><div class="p-fields">' +
+               controls +
+               '</div><dl class="facts">' +
+               fact("Perfil de acesso", "Síndico") +
+               fact("Condomínio", esc(D.CONDO.nome)) +
+               '</dl><div class="p-form-actions"><button class="btn btn-ghost" type="button" data-profile-cancel>Cancelar</button><button class="btn btn-primary" type="submit">Salvar alterações</button></div></form>'
+            );
+         }
+         const passwordDraft = settings.passwordDraft;
+         const passwordForm = passwordDraft
+            ? '<form class="card p-condo-form" data-profile-password-form novalidate><h3>Alterar senha</h3><p class="p-description">Simulação de alteração. A senha de acesso não será modificada.</p><div class="p-fields">' +
+              [
+                 ["atual", "Senha atual"],
+                 ["nova", "Nova senha"],
+                 ["confirmacao", "Confirmar nova senha"],
+              ]
+                 .map(([key, label]) =>
+                    fields.field({
+                       id: "profile-password-" + key,
+                       name: key,
+                       label,
+                       value: passwordDraft[key],
+                       error: settings.passwordErrors[key],
+                       type: "password",
+                       autocomplete: "off",
+                       max: 128,
+                    }),
+                 )
+                 .join("") +
+              '</div><div class="p-form-actions"><button class="btn btn-ghost" type="button" data-profile-password-cancel>Cancelar</button><button class="btn btn-primary" type="submit">Confirmar alteração</button></div></form>'
+            : '<div class="card"><div class="p-card-heading"><h3>Dados do meu perfil</h3><div class="p-form-actions"><button class="btn btn-primary" data-profile-edit>Editar dados</button><button class="btn btn-ghost" data-profile-password>Alterar senha</button></div></div><dl class="facts">' +
+              fact("Nome", esc(profile.nome)) +
+              fact("E-mail", esc(profile.email)) +
+              fact("WhatsApp", esc(profile.whatsapp || "Não informado")) +
+              fact("Perfil de acesso", "Síndico") +
+              fact("Condomínio", esc(D.CONDO.nome)) +
+              "</dl></div>";
+         return '<div class="p-h"><h2>Meu perfil</h2></div>' + passwordForm;
       }
 
       function panelPageInfo(signedIn, P) {
@@ -484,9 +543,13 @@
          }
          if (P.section === "perfil") {
             return {
-               title: "Perfil",
-               why: "Dados do perfil do síndico e opção de sair do painel.",
-               todo: "Consulte os dados do perfil ou escolha <b>Sair</b>. Use o menu para voltar às solicitações ou consultar o condomínio.",
+               title: "Meu perfil",
+               why: "Dados pessoais e de acesso.",
+               todo: D.profileSettings.draft
+                  ? "Edite os dados e escolha <b>Salvar alterações</b> ou <b>Cancelar</b>."
+                  : D.profileSettings.passwordDraft
+                    ? "Preencha os campos para simular a alteração de senha ou escolha <b>Cancelar</b>."
+                    : "Consulte ou edite seus dados e simule a alteração de senha.",
             };
          }
          if (P.section === "condominio") {
