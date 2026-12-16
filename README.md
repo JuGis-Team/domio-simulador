@@ -1,0 +1,30 @@
+# Simulador do Dômio (P04)
+
+Protótipo de alta fidelidade, guiado por etapas: uma solicitação (vazamento na garagem) do começo ao fim, no WhatsApp da moradora, no WhatsApp do zelador e no painel do síndico.
+Decisões de referência: D-031 a D-039. A especificação original não faz parte deste repositório.
+
+## Abrir
+Dois cliques em `index.html` (Chrome ou Safari). Não precisa instalar nada nem de internet.
+
+## Como funciona
+- 6 etapas no topo. A tela de quem age abre sozinha, com um aviso ("agora é com o zelador").
+- Abas para ver o que cada pessoa vê na mesma etapa. A explicação ao lado diz o que fazer e o que cada um vê.
+- O botão que deve ser tocado pisca. Clicar numa etapa já feita volta no tempo.
+- IA assistiva (D-044): a moradora conta o problema em texto livre ou áudio; a "IA" propõe categoria, lugar e resumo, aponta solicitação parecida e transcreve o áudio. **No simulador a leitura é roteirizada por palavras-chave**, para a demonstração ser previsível; as anotações azuis marcadas "IA" mostram onde ela age. Sem certeza, cai no menu.
+- Revisão de 13/12: menu de 3 botões, sem lista de lugares (D-043), foto ou vídeo, resumo para confirmar antes de abrir, imagem de status com os dados, página de status por link ("Ver detalhes"), "ajuda" a qualquer momento (gestão ou Suporte Dômio) e conclusão com confirmação do executor.
+- "Anotações" mostra o que é mensagem modelo da Meta, hipótese e imagem ilustrativa. "Recomeçar" volta ao início.
+
+## Estrutura
+`js/engine.js` regras e textos das mensagens · `js/data.js` condomínio, casos e conversas fictícias · `js/ui.js` etapas e telas · `css/style.css` visual.
+
+## Publicação no GitHub Pages
+
+Endereço: https://jugis-team.github.io/domio-simulador/
+
+- Repositório: `JuGis-Team/domio-simulador`.
+- Em **Settings → Pages**, a origem é **Deploy from a branch**, branch `main`, pasta `/ (root)`.
+- A publicação é automática após cada push na `main`. Não há instalação de dependências nem build.
+- O arquivo `.nojekyll` permite servir os arquivos estáticos sem processamento pelo Jekyll.
+- Antes de publicar alterações, abra `index.html` e percorra as seis etapas da simulação.
+
+O protótipo não utiliza backend, banco de dados, WhatsApp real ou IA real. Um domínio personalizado poderá ser configurado posteriormente.

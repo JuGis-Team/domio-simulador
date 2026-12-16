@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dômio · simulador</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/simbolo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="intro" class="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+  <div class="intro-card">
+    <img class="intro-logo" src="img/logo.svg" alt="Dômio" width="118" height="40">
+    <p class="intro-kicker">Protótipo acadêmico · FIAP Startup One · Grupo Dômio</p>
+    <h1 id="intro-title">Uma solicitação, do começo ao fim</h1>
+    <p>A moradora avisa um vazamento na garagem pelo WhatsApp. Acompanhe, etapa por etapa, o que acontece no celular dela, no celular do zelador e no painel do síndico.</p>
+    <ul class="intro-roles">
+      <li><b>Moradora</b><span>WhatsApp</span></li>
+      <li><b>Zelador</b><span>WhatsApp</span></li>
+      <li><b>Síndico</b><span>painel web</span></li>
+    </ul>
+    <p class="intro-note"><b>Simulação.</b> Nada aqui envia mensagens de verdade e nenhum dado é coletado. Condomínio, pessoas e casos são fictícios.</p>
+    <button id="intro-go" class="btn btn-primary">Começar</button>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="brand"><img class="brand-logo" src="img/logo.svg" alt="Dômio" width="82" height="28"><span class="chip chip-sim" title="Nada aqui envia mensagens de verdade. Condomínio, pessoas e casos são fictícios.">Simulação</span></div>
+  <nav class="steps" id="steps" aria-label="Etapas da solicitação"></nav>
+  <div class="tools">
+    <span class="clock" title="Relógio da simulação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="clock" class="clock-value"></span></span>
+    <label class="toggle" title="Mostrar o que é simulado, hipótese, IA ou mensagem modelo"><input type="checkbox" id="notes" checked><span>Anotações</span></label>
+    <button class="icon-tool" id="guide-toggle" title="Mostrar ou recolher o guia (tecla G)" aria-label="Mostrar ou recolher o guia" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button>
+    <button class="icon-tool" id="fullscreen" title="Tela cheia (tecla F)" aria-label="Tela cheia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="btn btn-ghost" id="reset">Recomeçar</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <section class="stage">
+    <div class="screen-host" id="screen-host">
+      <div class="handoff" id="handoff" aria-live="polite"></div>
+      <div class="pane" data-pane="fernanda"><div class="phone" id="ph-fernanda"></div></div>
+      <div class="pane" data-pane="joao"><div class="phone" id="ph-joao"></div></div>
+      <div class="pane" data-pane="marcos"><div class="phone" id="ph-marcos"></div></div>
+      <div class="pane pane-panel" data-pane="ricardo">
+        <div class="browser"><div class="browser-bar"><span></span><span></span><span></span><div class="browser-url">Painel Dômio · Residencial Parque das Acácias</div></div><div id="panel" class="panel"></div></div>
+      </div>
+    </div>
+  </section>
+  <aside class="explain" aria-label="Guia da simulação">
+    <div class="ex-tabs"><p class="lbl">Ver a tela de</p><nav class="tabs" id="tabs" role="tablist" aria-label="De quem é a tela"></nav><p class="tab-sees" id="tab-sees" aria-live="polite"></p></div>
+    <div id="explain" class="ex-body"></div>
+  </aside>
+</main>
+
+<script src="js/engine.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="711" height="241.5" viewBox="0 0 711 241.5" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Logo">
+<path id="D" d="M10 100H51.5C85.4664 100 113 127.534 113 161.5C113 195.466 85.4664 223 51.5 223H10V100Z" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" stroke="#18181B"/>
+<path id="Acento" d="M166 68L230.5 10L295 68" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" stroke="#A78BFA"/>
+<path id="Arco" d="M170.5 142C170.5 108.862 197.362 82 230.5 82C263.638 82 290.5 108.862 290.5 142" stroke-width="20" stroke-linecap="round" stroke="#A78BFA"/>
+<path id="Base" d="M170.5 170C170.5 203.138 197.362 230 230.5 230C263.638 230 290.5 203.138 290.5 170" stroke-width="20" stroke-linecap="round" stroke="#18181B"/>
+<path id="M" d="M350 224V99L411 202L472 99V224" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" stroke="#18181B"/>
+<path id="I" d="M529.5 100V223" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" stroke="#18181B"/>
+<ellipse id="O" cx="640" cy="161" rx="61" ry="70.5" stroke-width="20" stroke="#18181B"/>
+</g>
+</svg>
