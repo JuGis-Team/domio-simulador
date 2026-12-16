@@ -11,7 +11,7 @@ function setup() {
       document: { addEventListener() {} },
       localStorage: { getItem: () => null },
    });
-   for (const file of ["engine.js", "data.js"]) {
+   for (const file of ["engine.js", "data.js", "panel-navigation.js"]) {
       vm.runInContext(
          fs.readFileSync(path.join(__dirname, "../js", file), "utf8"),
          context,

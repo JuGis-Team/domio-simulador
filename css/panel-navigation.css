@@ -1,0 +1,216 @@
+/* Navegação do painel: mantém as cores, a tipografia e os controles do DS Domus. */
+.panel {
+   grid-template-columns: 224px minmax(0, 1fr);
+}
+.p-side {
+   min-height: 0;
+   overflow: visible;
+   gap: 0;
+}
+.p-brand {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 12px;
+   flex: none;
+}
+.p-mobile-menu {
+   display: none;
+}
+.p-nav-menu {
+   display: flex;
+   flex: 1;
+   min-height: 0;
+   flex-direction: column;
+}
+.p-nav-scroll {
+   flex: 1;
+   min-height: 0;
+   overflow-y: auto;
+}
+.p-condo {
+   margin-bottom: 24px;
+   line-height: 1.5;
+}
+.p-primary-nav {
+   display: grid;
+   gap: 4px;
+}
+.p-soon {
+   margin-left: auto;
+   padding: 2px 6px;
+   font-size: 10px;
+   white-space: nowrap;
+   color: var(--primary);
+   background: var(--primary-muted);
+   border-radius: var(--radius-lg);
+}
+.p-condo-section {
+   border-top: 1px solid var(--border);
+   margin-top: 20px;
+   padding-top: 16px;
+}
+.p-condo-toggle {
+   font-weight: 600;
+   color: var(--foreground);
+}
+.p-chevron {
+   margin-left: auto;
+   transition: transform 0.15s;
+}
+[aria-expanded="true"] > .p-chevron {
+   transform: rotate(180deg);
+}
+.p-user > .p-chevron {
+   transform: rotate(-90deg);
+}
+.p-subnav {
+   display: grid;
+   gap: 2px;
+   padding-left: 27px;
+   margin-top: 4px;
+}
+.p-subnav[hidden],
+.p-account-menu[hidden] {
+   display: none;
+}
+.p-subnav .p-nav {
+   font-size: 12px;
+}
+.p-account {
+   position: relative;
+   flex: none;
+   border-top: 1px solid var(--border);
+   margin-top: 16px;
+   padding-top: 12px;
+}
+button.p-user {
+   display: flex;
+   width: 100%;
+   margin: 0;
+   padding: 8px 6px;
+   border: 0;
+   border-radius: var(--radius-lg);
+   background: transparent;
+   color: var(--foreground);
+   text-align: left;
+}
+.p-user b {
+   font-weight: 600;
+}
+.p-user > .p-chevron,
+.p-account-menu svg {
+   width: 17px;
+   height: 17px;
+   flex: none;
+}
+.p-user.on,
+.p-user[aria-expanded="true"],
+.p-nav:not(:disabled):hover,
+.p-user:hover {
+   background: var(--accent);
+}
+.p-account-menu {
+   position: absolute;
+   left: calc(100% + 12px);
+   bottom: 0;
+   z-index: 5;
+   display: grid;
+   gap: 4px;
+   width: 196px;
+   padding: 6px;
+   border: 1px solid var(--border);
+   border-radius: var(--radius-lg);
+   background: var(--background);
+   box-shadow: 0 8px 24px rgba(24, 24, 27, 0.12);
+}
+.p-account-menu .p-nav + .p-nav {
+   border-top: 1px solid var(--border);
+}
+.p-description,
+.p-admin-content .card p {
+   color: var(--muted-foreground);
+   font-size: 13px;
+   line-height: 1.6;
+}
+.p-admin-content {
+   display: grid;
+   gap: 16px;
+   margin-bottom: 24px;
+}
+.p-admin-content .card {
+   margin: 0;
+}
+.p-profile-actions {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   flex-wrap: wrap;
+   gap: 16px;
+   margin-top: 24px;
+}
+.p-profile-actions .back {
+   margin: 0;
+}
+.panel.is-signed-out {
+   grid-template-columns: minmax(0, 1fr);
+}
+.p-signed-out {
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   flex-direction: column;
+   gap: 16px;
+   text-align: center;
+}
+.p-signed-out h2,
+.p-signed-out p {
+   margin: 0;
+}
+.p-signed-out p {
+   max-width: 360px;
+   color: var(--muted-foreground);
+}
+@media (max-width: 640px) {
+   .panel {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+   }
+   .panel.is-signed-out {
+      grid-template-rows: minmax(0, 1fr);
+   }
+   .row {
+      grid-template-columns: minmax(0, 1fr) minmax(100px, auto);
+   }
+   .p-side {
+      max-height: 55vh;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+   }
+   .p-brand .p-logo {
+      margin: 0;
+   }
+   .p-mobile-menu {
+      display: inline-flex;
+   }
+   .p-nav-menu {
+      display: none;
+   }
+   .p-nav-menu.is-open {
+      display: flex;
+      padding-top: 12px;
+   }
+   .p-nav-menu .p-condo {
+      display: block;
+   }
+   .p-nav-menu .p-nav {
+      width: 100%;
+   }
+   .p-account-menu {
+      left: 0;
+      bottom: calc(100% + 8px);
+      width: min(240px, 100%);
+   }
+}

@@ -34,6 +34,7 @@
    let S; // estado da simulação
    let ui; // estado da interface
    let snaps; // estado no início de cada etapa (para voltar no tempo)
+   let panelSignedIn = true; // acesso local, independente das etapas da conversa
    const PERSONA_DELAY = 4000;
    let transitionTimer = null;
    let transitionStartedAt = null;
@@ -54,6 +55,7 @@
    function boot() {
       cancelTransition();
       S = D.initialState();
+      panelSignedIn = true;
       ui = {
          tab: "fernanda",
          step: 1,
@@ -412,6 +414,8 @@
       ui.tab = actor;
       if (actor === "ricardo" && step === 6) {
          const c = liveCase(S);
+         ui.panel.section = "pedidos";
+         ui.panel.menuOpen = false;
          ui.panel.view = "case";
          ui.panel.num = c.num;
          ui.panel.keepScroll = false;
@@ -1052,6 +1056,13 @@
       );
    }
    function todoNow(inf) {
+      const panelInfo =
+         ui.tab === "ricardo"
+            ? panelNavigation.info(panelSignedIn, ui.panel)
+            : null;
+      if (panelInfo) {
+         return panelInfo.todo;
+      }
       const staffKey = staffOf(S);
       const N = D.STAFF[staffKey].nome;
       const early = S.bot[staffKey].pending;
@@ -1261,6 +1272,7 @@
    }
 
    /* ---------- painel ---------- */
+   const panelNavigation = D.createPanelNavigation({ icons: I, esc, cap });
    const STATUS = {
       novo: "Aguardando síndico",
       atribuido: "Encaminhada",
@@ -1298,36 +1310,6 @@
       return S.cases.reduce(
          (n, c) => n + c.timeline.filter((e) => e.kind !== "avisado").length,
          0,
-      );
-   }
-
-   function panelSide() {
-      const open = S.cases.filter(D.isOpen).length;
-      return (
-         '<aside class="p-side">' +
-         '<div class="p-logo"><img src="img/logo.svg" alt="Dômio" width="82" height="28"></div>' +
-         '<div class="p-condo">' +
-         D.CONDO.nome +
-         "<small>" +
-         D.CONDO.unidades +
-         " unidades · " +
-         D.CONDO.torres +
-         " torres</small></div>" +
-         '<button class="p-nav on" data-nav="pedidos">' +
-         I.inbox +
-         'Solicitações<span class="count">' +
-         open +
-         "</span></button>" +
-         '<button class="p-nav" disabled title="Indisponível nesta versão">' +
-         I.box +
-         "Encomendas</button>" +
-         '<button class="p-nav" disabled title="Indisponível nesta versão">' +
-         I.chart +
-         "Relatório</button>" +
-         '<div class="p-user"><i>SI</i><div>Síndico<small>' +
-         esc(D.CONDO.nome) +
-         "</small></div></div>" +
-         "</aside>"
       );
    }
 
@@ -1620,9 +1602,24 @@
       const el = $("#panel");
       const main = el.querySelector(".p-main");
       const scroll = main ? main.scrollTop : 0;
-      const view = ui.panel.view === "case" ? panelCase() : panelList();
+      const navigation = el.querySelector(".p-nav-scroll");
+      const navScroll = navigation ? navigation.scrollTop : 0;
+      el.classList.toggle("is-signed-out", !panelSignedIn);
+      if (!panelSignedIn) {
+         el.innerHTML =
+            '<div class="p-main p-signed-out"><img src="img/logo.svg" alt="Dômio" width="118" height="40"><h2>Você saiu do painel</h2><p>Entre novamente para acessar o condomínio e acompanhar as solicitações.</p><button class="btn btn-primary" data-panel-login>Entrar novamente</button></div>';
+         return;
+      }
+      const view =
+         ui.panel.section === "condominio"
+            ? panelNavigation.condo(ui.panel)
+            : ui.panel.section === "perfil"
+              ? panelNavigation.profile()
+              : ui.panel.view === "case"
+                ? panelCase()
+                : panelList();
       el.innerHTML =
-         panelSide() +
+         panelNavigation.sidebar(S, ui.panel) +
          '<div class="p-main">' +
          view +
          '</div><div class="toast-zone">' +
@@ -1638,14 +1635,102 @@
             .join("") +
          "</div>";
       if (ui.panel.keepScroll) el.querySelector(".p-main").scrollTop = scroll;
+      el.querySelector(".p-nav-scroll").scrollTop = navScroll;
       ui.panel.keepScroll = true;
+   }
+
+   function dismissPanelAccount(e) {
+      if (!ui.panel.accountOpen) {
+         return false;
+      }
+      const escape = e.type === "keydown" && e.key === "Escape";
+      const outside = e.type === "click" && !e.target.closest(".p-account");
+      if (!escape && !outside) {
+         return false;
+      }
+      ui.panel.accountOpen = false;
+      renderPanel();
+      if (escape) {
+         e.preventDefault();
+         $("[data-panel-account]", $("#panel"))?.focus();
+      }
+      return true;
+   }
+
+   function onPanelNavigationClick(e) {
+      const P = ui.panel;
+      const t = (selector) => e.target.closest(selector);
+      let b;
+      if (!panelSignedIn) {
+         if (t("[data-panel-login]")) {
+            cancelTransition();
+            panelSignedIn = true;
+            P.section = "pedidos";
+            P.view = "list";
+            P.menuOpen = false;
+            P.accountOpen = false;
+            P.keepScroll = false;
+            render();
+         }
+         return true;
+      }
+      if (t("[data-panel-logout]")) {
+         cancelTransition();
+         panelSignedIn = false;
+         P.menuOpen = false;
+         P.accountOpen = false;
+         ui.toasts = [];
+         render();
+         return true;
+      }
+      if (t("[data-panel-account]")) {
+         cancelTransition();
+         P.accountOpen = !P.accountOpen;
+         render();
+         const target = P.accountOpen
+            ? "#panel-account-menu [data-nav]"
+            : "[data-panel-account]";
+         $(target, $("#panel"))?.focus();
+         return true;
+      }
+      if (t("[data-panel-menu]") || t("[data-panel-group]")) {
+         cancelTransition();
+         P.accountOpen = false;
+         if (t("[data-panel-menu]")) {
+            P.menuOpen = !P.menuOpen;
+         } else {
+            P.condoOpen = P.condoOpen === false;
+         }
+         render();
+         return true;
+      }
+      if ((b = t("[data-condo-page]"))) {
+         if (
+            !Object.keys(panelNavigation.pages).includes(b.dataset.condoPage)
+         ) {
+            return true;
+         }
+         navigatePanel("condominio", b.dataset.condoPage);
+         return true;
+      }
+      if ((b = t("[data-nav]"))) {
+         navigatePanel(b.dataset.nav);
+         return true;
+      }
+      return false;
    }
 
    function onPanelClick(e) {
       const P = ui.panel;
       const t = (sel) => e.target.closest(sel);
       let b;
+      if (onPanelNavigationClick(e)) {
+         return;
+      }
       if ((b = t("[data-case]"))) {
+         cancelTransition();
+         P.section = "pedidos";
+         P.menuOpen = false;
          P.view = "case";
          P.num = Number(b.dataset.case);
          P.resp = "joao";
@@ -1654,12 +1739,14 @@
             ui.toasts = ui.toasts.filter((x) => x.num !== P.num);
          return render();
       }
-      if (t("[data-back]") || t("[data-nav]")) {
-         P.view = "list";
-         P.keepScroll = false;
-         return render();
+      if (t("[data-back]")) {
+         return navigatePanel("pedidos");
       }
       if ((b = t("[data-filter]"))) {
+         if (!Object.keys(FILTERS).includes(b.dataset.filter)) {
+            return;
+         }
+         cancelTransition();
          P.filter = b.dataset.filter;
          return render();
       }
@@ -1671,9 +1758,45 @@
          return dispatch({ type: "assign", num: P.num, resp: P.resp });
    }
 
+   function navigatePanel(section, page = "geral") {
+      if (
+         !panelSignedIn ||
+         !["pedidos", "condominio", "perfil"].includes(section)
+      ) {
+         return;
+      }
+      if (
+         section === "condominio" &&
+         !Object.keys(panelNavigation.pages).includes(page)
+      ) {
+         return;
+      }
+      cancelTransition();
+      const P = ui.panel;
+      P.section = section;
+      P.accountOpen = false;
+      if (section === "condominio") {
+         P.page = page;
+         P.condoOpen = true;
+      }
+      if (section === "pedidos") {
+         P.view = "list";
+      }
+      P.menuOpen = false;
+      P.keepScroll = false;
+      render();
+   }
+
    let toastSeq = 0;
    function toast(html, num) {
-      if (ui.panel.view === "case" && ui.panel.num === num) return;
+      if (
+         !panelSignedIn ||
+         ((ui.panel.section || "pedidos") === "pedidos" &&
+            ui.panel.view === "case" &&
+            ui.panel.num === num)
+      ) {
+         return;
+      }
       const id = ++toastSeq;
       ui.toasts.push({ id, html, num });
       if (ui.toasts.length > 2) ui.toasts.shift();
@@ -1775,6 +1898,14 @@
    function renderExplain() {
       $(".explain").classList.toggle("reading-confirmation", !!ui.transition);
       const inf = stepInfo(ui.step, S);
+      const panelInfo =
+         ui.tab === "ricardo"
+            ? panelNavigation.info(panelSignedIn, ui.panel)
+            : null;
+      if (panelInfo) {
+         Object.assign(inf, panelInfo, { action: null });
+         inf.sees.ricardo = panelInfo.why;
+      }
       if (ui.tab === "fernanda") {
          const conversation = {
             after_query: {
@@ -1977,6 +2108,7 @@
          }
          return;
       }
+      ui.panel.accountOpen = false;
       ui.tab = w;
       // ao abrir uma conversa, mostra as mensagens novas com animação
       const body = $("#ph-" + w + " .wa-body");
@@ -1993,6 +2125,7 @@
       $("#panel").addEventListener("click", onPanelClick);
       document.addEventListener("visibilitychange", onVisibilityChange);
       document.addEventListener("click", (e) => {
+         dismissPanelAccount(e);
          const tab = e.target.closest("[data-tab]");
          if (tab) return switchTab(tab.dataset.tab);
          const st = e.target.closest("[data-step]");
@@ -2018,6 +2151,9 @@
       });
       $("#fullscreen").addEventListener("click", toggleFullscreen);
       document.addEventListener("keydown", (e) => {
+         if (dismissPanelAccount(e)) {
+            return;
+         }
          if (
             e.target.closest("input, textarea") ||
             e.metaKey ||

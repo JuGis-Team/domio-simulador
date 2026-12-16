@@ -29,6 +29,15 @@ O Prettier formata os arquivos compatíveis ao salvar, com três espaços por n�
 - Depois de confirmar a resolução ou enviar o recado sobre o que falta resolver, Fernanda pode continuar pelo menu ou encerrar a conversa. A solicitação permanece encerrada ou reaberta, respectivamente, e os acompanhamentos são preservados.
 - "Anotações" mostra o que é mensagem modelo da Meta, hipótese e imagem ilustrativa. "Recomeçar" volta ao início.
 
+## Navegação do painel
+
+- Solicitações mantém a listagem, os filtros e os detalhes. Voltar de Condomínio ou Perfil preserva o filtro selecionado.
+- Condomínio reúne Dados gerais, Unidades, Moradores e Equipe. As telas iniciais são de consulta; os cadastros completos ficam para a próxima etapa. Moradores apresenta apenas Fernanda, sem acrescentar outras personas à conversa.
+- O sidebar separa Solicitações, Encomendas e Relatórios do grupo expansível Condomínio. Encomendas e Relatórios permanecem desativados e identificados como Em breve. No rodapé, Síndico / Minha conta abre Meu perfil e Sair; o menu fecha por clique fora, Esc, escolha de destino ou troca de persona.
+- Perfil apresenta os dados de acesso do síndico e a opção Sair. A saída é local à simulação: oculta o painel e suas notificações, preserva os atendimentos e oferece Entrar novamente. Não há autenticação real.
+- Em telas de até 640 px, o botão Menu dá acesso às mesmas seções e fecha após a escolha de um destino. A navegação manual cancela a troca automática de persona pendente.
+- A navegação e o acesso ao painel ficam somente em memória, sem gravação em localStorage ou sessionStorage. Trocar de persona ou rever uma etapa não desfaz a saída. Recarregar a página ou Recomeçar restaura o acesso inicial. A preferência já existente de recolhimento do guia continua independente desses dados.
+
 ## Validação dos fluxos
 
 Execute `node --test tests/*.test.cjs` para verificar o relógio, a conclusão das tarefas e a troca entre personas.
@@ -38,7 +47,7 @@ Ao selecionar outra tarefa, o registro de conclusão ainda não enviado é desca
 
 ## Estrutura
 
-`js/engine.js` regras e textos das mensagens · `js/data.js` condomínio, casos e conversas fictícias · `js/ui.js` etapas e telas · `css/style.css` visual.
+`js/engine.js` regras e textos das mensagens · `js/data.js` condomínio, casos e conversas fictícias · `js/ui.js` etapas, eventos e telas das solicitações · `js/panel-navigation.js` sidebar e páginas de Condomínio e Perfil · `css/style.css` estilos gerais e DS Domus · `css/panel-navigation.css` disposição da navegação do painel.
 
 ## Publicação no GitHub Pages
 
