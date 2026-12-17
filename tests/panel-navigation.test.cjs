@@ -213,6 +213,26 @@ test("menu começa em Solicitações e oferece Condomínio e Perfil separados", 
    assert.equal((panel.match(/aria-current="page"/g) || []).length, 1);
 });
 
+test("menu móvel apresenta diálogo e pode ser fechado pelo controle de fechar", () => {
+   const { api, click, html, focused } = setup();
+
+   click("data-panel-menu");
+
+   assert.equal(api.ui().panel.menuOpen, true);
+   assert.match(
+      html(),
+      /role="dialog" aria-modal="true" aria-label="Menu de navegação"/,
+   );
+   assert.match(html(), /class="p-menu-backdrop" data-panel-menu-close/);
+   assert.equal(focused(), "#panel #panel-navigation [data-panel-menu-close]");
+
+   click("data-panel-menu-close");
+
+   assert.equal(api.ui().panel.menuOpen, false);
+   assert.doesNotMatch(html(), /class="p-menu-backdrop"/);
+   assert.equal(focused(), "#panel [data-panel-menu]");
+});
+
 for (const [page, title] of Object.entries({
    geral: "Dados gerais",
    unidades: "Unidades",
@@ -545,14 +565,19 @@ function editCondo(context, values) {
    context.click("data-condo-edit");
    for (const [name, value] of Object.entries(values)) {
       context.api.onCondoInput({
-         target: { name, value, closest: () => ({}) },
+         target: {
+            name,
+            value,
+            closest: (selector) =>
+               selector === "[data-condo-form]" ? {} : null,
+         },
       });
    }
 }
 
 function saveCondo(context) {
    context.api.onCondoSubmit({
-      target: { matches: () => true },
+      target: { matches: (selector) => selector === "[data-condo-form]" },
       preventDefault() {},
    });
 }
@@ -597,10 +622,18 @@ test("erros de edição preservam rascunho, focam o primeiro campo e não altera
    assert.equal(D.condoSettings.draft.cep, "123");
    assert.equal(JSON.stringify(D.CONDO), initial);
    api.onCondoInput({
-      target: { name: "nome", value: "Residencial Ipê", closest: () => ({}) },
+      target: {
+         name: "nome",
+         value: "Residencial Ipê",
+         closest: (selector) => (selector === "[data-condo-form]" ? {} : null),
+      },
    });
    api.onCondoInput({
-      target: { name: "cep", value: "", closest: () => ({}) },
+      target: {
+         name: "cep",
+         value: "",
+         closest: (selector) => (selector === "[data-condo-form]" ? {} : null),
+      },
    });
    saveCondo(context);
    assert.equal(D.CONDO.nome, "Residencial Ipê");
@@ -770,7 +803,11 @@ test("toast de atualização fica fora do conteúdo e desaparece sem redesenhar 
    assert.doesNotMatch(html(), /p-feedback/);
    click("data-condo-edit");
    api.onCondoInput({
-      target: { name: "cidade", value: "Campinas", closest: () => ({}) },
+      target: {
+         name: "cidade",
+         value: "Campinas",
+         closest: (selector) => (selector === "[data-condo-form]" ? {} : null),
+      },
    });
    const content = html();
    const focus = focused();
@@ -796,7 +833,11 @@ test("outro salvamento reutiliza o toast e reinicia os três segundos", () => {
    advance(1000);
    click("data-condo-edit");
    api.onCondoInput({
-      target: { name: "cidade", value: "Campinas", closest: () => ({}) },
+      target: {
+         name: "cidade",
+         value: "Campinas",
+         closest: (selector) => (selector === "[data-condo-form]" ? {} : null),
+      },
    });
 
    saveCondo(context);

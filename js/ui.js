@@ -1827,6 +1827,13 @@
       const P = ui.panel;
       const t = (selector) => e.target.closest(selector);
       let b;
+      if (t("[data-panel-menu-close]")) {
+         P.menuOpen = false;
+         P.accountOpen = false;
+         render();
+         $("[data-panel-menu]", $("#panel"))?.focus({ preventScroll: true });
+         return true;
+      }
       if (!panelSignedIn) {
          if (t("[data-login-toggle]")) {
             panelLogin.toggle();
@@ -1891,6 +1898,15 @@
             P.condoOpen = P.condoOpen === false;
          }
          render();
+         if (P.menuOpen && t("[data-panel-menu]")) {
+            $("#panel-navigation [data-panel-menu-close]", $("#panel"))?.focus({
+               preventScroll: true,
+            });
+         } else if (P.menuOpen && t("[data-panel-group]")) {
+            $("[data-panel-group]", $("#panel"))?.focus({
+               preventScroll: true,
+            });
+         }
          return true;
       }
       if ((b = t("[data-condo-page]"))) {
@@ -2375,6 +2391,30 @@
          }
          if (dismissPanelAccount(e)) {
             return;
+         }
+         if (ui.panel.menuOpen && e.key === "Escape") {
+            e.preventDefault();
+            ui.panel.menuOpen = false;
+            renderPanel();
+            $("[data-panel-menu]", $("#panel"))?.focus({ preventScroll: true });
+            return;
+         }
+         if (ui.panel.menuOpen && e.key === "Tab") {
+            const menu = $("#panel-navigation", $("#panel"));
+            const focusable = Array.from(
+               menu.querySelectorAll("button:not(:disabled)"),
+            ).filter((button) => button.getClientRects().length);
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (
+               first &&
+               (e.shiftKey
+                  ? document.activeElement === first
+                  : document.activeElement === last)
+            ) {
+               e.preventDefault();
+               (e.shiftKey ? last : first).focus();
+            }
          }
          if (
             e.target.closest("input, textarea, select, [role=combobox]") ||

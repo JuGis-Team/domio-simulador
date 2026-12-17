@@ -17,6 +17,10 @@
 .p-mobile-menu {
    display: none;
 }
+.p-menu-header,
+.p-menu-backdrop {
+   display: none;
+}
 .p-nav-menu {
    display: flex;
    flex: 1;
@@ -665,6 +669,184 @@ button.p-user {
 }
 @media (prefers-reduced-motion: reduce) {
    .p-login-spinner {
+      animation: none;
+   }
+}
+
+/* Painel de gestão em telas pequenas. */
+@media (max-width: 640px) {
+   .p-mobile-menu {
+      width: 44px;
+      padding: 0;
+      align-items: center;
+      justify-content: center;
+   }
+   .p-mobile-menu svg,
+   .p-menu-close svg {
+      width: 20px;
+      height: 20px;
+   }
+   .p-menu-backdrop {
+      display: block;
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      border: 0;
+      background: rgba(24, 24, 27, 0.28);
+      backdrop-filter: blur(3px);
+   }
+   .p-nav-menu.is-open {
+      position: absolute;
+      inset: 0 0 0 auto;
+      z-index: 16;
+      width: min(320px, 88%);
+      height: 100%;
+      padding: 16px;
+      border-radius: 18px 0 0 18px;
+      background: var(--background);
+      box-shadow: -8px 0 24px rgba(24, 24, 27, 0.15);
+      animation: panel-menu-in 180ms ease-out;
+   }
+   .p-menu-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: none;
+      margin-bottom: 12px;
+   }
+   .p-menu-close {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: var(--radius-control);
+      background: transparent;
+      color: var(--foreground);
+   }
+   .pane-panel .browser {
+      height: max(480px, 80dvh);
+   }
+   .p-side {
+      max-height: 55dvh;
+   }
+   .p-mobile-menu,
+   .p-nav-menu .p-nav,
+   .p-user,
+   .filters button,
+   .p-edit-data,
+   .p-form-actions .btn {
+      min-height: 44px;
+   }
+   .p-main {
+      min-width: 0;
+      padding: 16px 14px 24px;
+   }
+   .p-h h2,
+   .case-head h2 {
+      font-size: 21px;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+   }
+   .kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+   }
+   .kpi {
+      min-width: 0;
+   }
+   .filters button {
+      padding: 8px 12px;
+   }
+   .table .row.head {
+      display: none;
+   }
+   .table button.row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+      padding: 14px;
+   }
+   .table .row .r-hide {
+      display: block;
+   }
+   .r-title,
+   .r-cell {
+      min-width: 0;
+      overflow-wrap: anywhere;
+   }
+   .case-grid,
+   .assign .opts,
+   .facts {
+      grid-template-columns: minmax(0, 1fr);
+   }
+   .card {
+      min-width: 0;
+      padding: 14px;
+   }
+   .p-unit-table {
+      overflow: visible;
+   }
+   .p-resident-table table {
+      min-width: 0;
+   }
+   .p-unit-table table,
+   .p-unit-table caption,
+   .p-unit-table tbody,
+   .p-unit-table tr,
+   .p-unit-table th,
+   .p-unit-table td {
+      display: block;
+      width: 100%;
+   }
+   .p-unit-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+   }
+   .p-unit-table tr {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+   }
+   .p-unit-table th,
+   .p-unit-table td {
+      padding: 4px 0;
+      border: 0;
+   }
+   .p-unit-table tbody th {
+      font-weight: 600;
+   }
+   .p-unit-table td::before {
+      content: attr(data-label) ": ";
+      color: var(--muted-foreground);
+   }
+   .p-unit-table td:last-child::before {
+      content: none;
+   }
+   .p-field input,
+   .p-field select,
+   .p-select-trigger {
+      min-height: 44px;
+      font-size: 16px;
+   }
+   .p-form-actions .btn {
+      flex: 1 1 auto;
+   }
+   .p-discard-dialog {
+      max-height: 100%;
+      overflow-y: auto;
+   }
+}
+@keyframes panel-menu-in {
+   from {
+      transform: translateX(100%);
+   }
+   to {
+      transform: translateX(0);
+   }
+}
+@media (prefers-reduced-motion: reduce) {
+   .p-nav-menu.is-open {
       animation: none;
    }
 }
