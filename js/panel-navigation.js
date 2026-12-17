@@ -44,10 +44,17 @@
             '<aside class="p-side"><div class="p-brand"><div class="p-logo"><img src="img/logo.svg" alt="Dômio" width="82" height="28"></div>' +
             '<button class="btn btn-ghost p-mobile-menu" data-panel-menu aria-controls="panel-navigation" aria-expanded="' +
             !!P.menuOpen +
-            '">Menu</button></div>' +
+            '" aria-label="Abrir menu de navegação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>' +
+            (P.menuOpen
+               ? '<button class="p-menu-backdrop" data-panel-menu-close aria-label="Fechar menu de navegação"></button>'
+               : "") +
             '<div id="panel-navigation" class="p-nav-menu' +
             (P.menuOpen ? " is-open" : "") +
-            '">' +
+            '"' +
+            (P.menuOpen
+               ? ' role="dialog" aria-modal="true" aria-label="Menu de navegação"'
+               : "") +
+            '><div class="p-menu-header"><strong>Menu</strong><button class="p-menu-close" data-panel-menu-close aria-label="Fechar menu de navegação"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
             '<div class="p-nav-scroll"><div class="p-condo">' +
             esc(D.CONDO.nome) +
             "<small>Condomínio atual</small></div>" +
@@ -219,11 +226,11 @@
                (unit) =>
                   '<tr><th scope="row">' +
                   esc(unit.identificacao) +
-                  "</th><td>Torre " +
+                  '</th><td data-label="Torre">Torre ' +
                   esc(unit.torre) +
-                  "</td><td>" +
+                  '</td><td data-label="Andar">' +
                   esc(unit.andar || "Não informado") +
-                  '</td><td><button class="btn btn-ghost p-edit-data" data-unit-edit="' +
+                  '</td><td data-label="Ações"><button class="btn btn-ghost p-edit-data" data-unit-edit="' +
                   unit.id +
                   '" aria-label="Editar unidade ' +
                   esc(unit.identificacao) +
@@ -323,18 +330,18 @@
                (resident) =>
                   '<tr><th scope="row">' +
                   esc(resident.nome) +
-                  "</th><td>" +
+                  '</th><td data-label="Unidade">' +
                   esc(unitLabel(settings.unitFor(resident.id))) +
-                  "</td><td>" +
+                  '</td><td data-label="Tipo">' +
                   esc(settings.types[resident.tipo]) +
-                  "</td><td>" +
+                  '</td><td data-label="WhatsApp">' +
                   esc(
                      settings.formatWhatsapp(resident.whatsapp) ||
                         "Não informado",
                   ) +
-                  "</td><td>" +
+                  '</td><td data-label="E-mail">' +
                   esc(resident.email || "Não informado") +
-                  '</td><td><button class="btn btn-ghost p-edit-data" data-resident-edit="' +
+                  '</td><td data-label="Ações"><button class="btn btn-ghost p-edit-data" data-resident-edit="' +
                   resident.id +
                   '" aria-label="Editar morador ' +
                   esc(resident.nome) +
@@ -417,16 +424,16 @@
                (person) =>
                   '<tr><th scope="row">' +
                   esc(D.STAFF[person.id]?.label || person.cargo) +
-                  "</th><td>" +
+                  '</th><td data-label="Nome">' +
                   esc(person.nome) +
-                  "</td><td>" +
+                  '</td><td data-label="WhatsApp">' +
                   esc(
                      D.residentSettings.formatWhatsapp(person.whatsapp) ||
                         "Não informado",
                   ) +
-                  "</td><td>" +
+                  '</td><td data-label="E-mail">' +
                   esc(person.email || "Não informado") +
-                  '</td><td><button class="btn btn-ghost p-edit-data" data-staff-edit="' +
+                  '</td><td data-label="Ações"><button class="btn btn-ghost p-edit-data" data-staff-edit="' +
                   person.id +
                   '" aria-label="Editar profissional ' +
                   esc(person.nome) +

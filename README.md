@@ -18,7 +18,7 @@ O Prettier formata os arquivos compatíveis ao salvar, com três espaços por n�
 ## Como funciona
 
 - 6 etapas no topo. A tela de quem age abre sozinha, com um aviso ("agora é com o zelador").
-- Antes de trocar automaticamente de persona, a confirmação permanece na tela por 4 segundos. O painel lateral mostra a próxima persona, o contador regressivo e os controles de leitura. Em telas pequenas, essas informações aparecem em uma faixa compacta, sem sobrepor a conversa. "Ir agora" adianta a troca; "Ler com calma" mantém a tela até você continuar. Navegar pelas abas ou etapas, recomeçar ou executar outra ação cancela a troca pendente. A contagem fica suspensa quando a página está em segundo plano.
+- Antes de trocar automaticamente de persona, a confirmação permanece na tela por 8 segundos em todas as telas. No celular, um diálogo mostra a próxima persona, a contagem e uma barra de progresso. Em tablets, o guia permanece expandido. "Ir agora" adianta a troca; "Ler com calma" pausa a contagem e libera a conversa até você continuar. Navegar pelas abas ou etapas, recomeçar ou executar outra ação cancela a troca pendente. A contagem fica suspensa quando a página está em segundo plano.
 - Abas para ver o que cada pessoa vê na mesma etapa. A explicação ao lado diz o que fazer e o que cada um vê.
 - Após o prazo da tarefa do roteiro, os atalhos de conclusão e dúvida aguardam o avanço de dia. Para concluir no mesmo dia, o executor informa explicitamente por texto ou áudio e confirma a conclusão; também pode cancelá-la. As demais tarefas continuam acessíveis por "tarefas".
 - O botão que deve ser tocado pisca. Clicar numa etapa já feita volta no tempo.
@@ -35,7 +35,7 @@ O Prettier formata os arquivos compatíveis ao salvar, com três espaços por n�
 - Condomínio reúne Dados gerais, Unidades, Moradores e Equipe. Dados gerais permite editar identificação e endereço, com validação, cancelamento e confirmação antes de descartar alterações ao sair da tela. Os totais de torres e unidades são informativos. Unidades permite cadastrar e editar identificação, torre e andar, com busca, filtro por torre e confirmação antes de sair com alterações. Moradores permite cadastrar e editar nome, unidade, tipo (Proprietário ou Inquilino, com padrão Proprietário), WhatsApp e e-mail opcionais. Equipe lista os dois profissionais existentes e permite editar nome, WhatsApp e e-mail, com cargo e área informativos. Os contatos são opcionais; WhatsApp não pode se repetir entre os profissionais. Salvar retorna à listagem com toast de atualização. O cadastro começa somente com Fernanda, sem acrescentar outras personas à conversa.
 - O sidebar separa Solicitações, Encomendas e Relatórios do grupo expansível Condomínio. Encomendas e Relatórios permanecem desativados e identificados como Em breve. No rodapé, Síndico / Minha conta abre Meu perfil e Sair; o menu fecha por clique fora, Esc, escolha de destino ou troca de persona.
 - Meu perfil permite editar nome, e-mail e WhatsApp e simular uma alteração de senha; Sair fica no menu da conta. A saída é local à simulação: oculta imediatamente o painel e suas notificações, preserva os atendimentos, mostra um loading de 700 ms e então apresenta o formulário de reentrada. O simulador continua iniciando com o painel liberado. Não há autenticação real.
-- Em telas de até 640 px, o botão Menu dá acesso às mesmas seções e fecha após a escolha de um destino. A navegação manual cancela a troca automática de persona pendente.
+- Em telas de até 640 px, o ícone de menu abre a navegação em um painel sobreposto pela direita. O painel fecha ao escolher um destino, pelo botão de fechar, pelo fundo ou pela tecla Esc. A navegação manual cancela a troca automática de persona pendente.
 - Ao salvar Dados gerais, um toast compacto confirma a atualização por três segundos, com entrada e saída suaves. Fica no canto inferior direito do painel no desktop e centralizado na parte inferior em telas de até 640 px. Não desloca o conteúdo nem muda o foco; outro salvamento reinicia o aviso sem empilhar mensagens. Sair ou Recomeçar cancela o aviso e seus temporizadores.
 - O cadastro de Unidades começa com os apartamentos já citados no simulador e a unidade 84B, sem inferir andares. A quantidade cadastrada é exibida separadamente das 216 unidades informadas. As torres disponíveis são A e B. Os cadastros ficam em memória: navegar preserva os dados; Recomeçar ou recarregar restaura os valores iniciais. Mensagens e solicitações anteriores mantêm as identificações históricas.
 - Moradores mantém um vínculo por pessoa e permite vários moradores na mesma unidade. A referência usa o identificador estável da unidade e acompanha mudanças na identificação e torre. WhatsApp é validado por formato e não pode se repetir entre moradores; e-mail é validado quando preenchido, sem envio ou verificação externa. Os dados ficam em memória e são restaurados ao recarregar ou Recomeçar. Novas solicitações de Fernanda usam a unidade vinculada; o histórico já registrado é preservado.
@@ -53,7 +53,23 @@ Ao selecionar outra tarefa, o registro de conclusão ainda não enviado é desca
 
 ## Estrutura
 
-`js/engine.js` regras e textos das mensagens · `js/condo-settings.js` estado em memória e validações dos dados gerais · `js/unit-settings.js` cadastro de unidades em memória · `js/resident-settings.js` cadastro de moradores e vínculo com unidades · `js/data.js` condomínio, casos e conversas fictícias · `js/ui.js` etapas, eventos e telas das solicitações · `js/panel-navigation.js` sidebar e páginas de Condomínio e Perfil · `css/style.css` estilos gerais e DS Domus · `css/panel-navigation.css` disposição da navegação do painel.
+- `js/engine.js`: regras e textos das mensagens; `js/data.js`: condomínio, casos e conversas fictícias.
+- `js/*-settings.js`: cadastros e validações em memória.
+- `js/ui.js`: coordenação das etapas, conversas, eventos e atualização da interface.
+- `js/panel-requests.js`: lista, indicadores, filtros e detalhe das solicitações. Recebe o estado atual a cada renderização; ao visualizar como síndico, consome os destaques já exibidos.
+- `js/panel-navigation.js`: navegação e páginas de Condomínio e Perfil; `js/panel-fields.js` e `js/panel-select.js`: controles compartilhados.
+
+Os estilos são carregados nesta ordem em `index.html`:
+
+1. `css/style.css`: base, introdução e cabeçalho.
+2. `css/conversation.css`: celular, mensagens e folhas da conversa.
+3. `css/panel.css`: estrutura do navegador, listagem e detalhe das solicitações.
+4. `css/simulation.css`: etapas, guia, regras responsivas compartilhadas e complementos da conversa.
+5. `css/design-system.css`: fontes, tokens e aplicação do DS Domus aos componentes.
+6. `css/workspace.css`: disposição da área de simulação, guia recolhível e troca de personas.
+7. `css/panel-navigation.css`: navegação, cadastros e controles do painel.
+
+Essa sequência preserva a cascata anterior, incluindo as sobrescritas do DS Domus e da área de simulação. Não ordenar esses arquivos alfabeticamente nem mover regras entre camadas sem conferir os efeitos nos componentes. Todos permanecem na pasta `css`, preservando os caminhos relativos de fontes e imagens.
 
 ## Publicação no GitHub Pages
 

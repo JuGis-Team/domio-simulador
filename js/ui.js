@@ -43,7 +43,7 @@
    let panelLogoutTimer = null;
    const PANEL_LOGOUT_DELAY = 700;
    let panelSignedIn = true; // acesso local, independente das etapas da conversa
-   const PERSONA_DELAY = 4000;
+   const PERSONA_DELAY = 8000;
    let transitionTimer = null;
    let transitionStartedAt = null;
 
@@ -293,6 +293,11 @@
          }
       }
       render();
+      if (ui.transition && window.matchMedia?.("(max-width: 640px)").matches) {
+         $("#persona-transition [data-action=transition-now]")?.focus({
+            preventScroll: true,
+         });
+      }
       startTransitionClock();
    }
 
@@ -417,6 +422,9 @@
       ui.transition.paused = true;
       renderExplain();
       renderTransitionNotice();
+      $("#persona-transition [data-action=transition-now]")?.focus({
+         preventScroll: true,
+      });
    }
 
    function onVisibilityChange() {
@@ -1298,38 +1306,7 @@
    /* ---------- painel ---------- */
    const panelLogin = D.createPanelLogin({ esc });
    const panelNavigation = D.createPanelNavigation({ icons: I, esc, cap });
-   const STATUS = {
-      novo: "Aguardando síndico",
-      atribuido: "Encaminhada",
-      andamento: "Em andamento",
-      aguardando: "Concluída",
-      fechado: "Encerrada",
-      reaberto: "Reaberta",
-   };
-   const pills = (c) =>
-      '<span class="pill ' +
-      c.status +
-      '">' +
-      STATUS[c.status] +
-      "</span>" +
-      (D.isLate(S, c) ? ' <span class="pill late">Atrasada</span>' : "");
-   const inMonth = (t) =>
-      t != null &&
-      new Date(t).getUTCMonth() === new Date(S.clock).getUTCMonth() &&
-      new Date(t).getUTCFullYear() === new Date(S.clock).getUTCFullYear();
-   const FILTERS = {
-      abertos: { label: "Abertas", f: (c) => D.isOpen(c) },
-      andamento: {
-         label: "Em andamento",
-         f: (c) => ["atribuido", "andamento", "reaberto"].includes(c.status),
-      },
-      atrasados: { label: "Atrasadas", f: (c) => D.isLate(S, c) },
-      concluidos: {
-         label: "Concluídas",
-         f: (c) => ["aguardando", "fechado"].includes(c.status),
-      },
-      todos: { label: "Todas", f: () => true },
-   };
+   const panelRequests = D.createPanelRequests({ esc, cap, liveCase });
    // novidades no painel: cada evento novo na linha do tempo conta como 1, igual às mensagens no WhatsApp
    function panelSig() {
       return S.cases.reduce(
@@ -1337,291 +1314,6 @@
          0,
       );
    }
-
-   function panelList() {
-      const P = ui.panel;
-      const cnt = (f) => S.cases.filter(f).length;
-      const late = cnt((c) => D.isLate(S, c));
-      const kpis = [
-         ["Em andamento", cnt(FILTERS.andamento.f), ""],
-         ["Aguardando síndico", cnt((c) => c.status === "novo"), ""],
-         ["Atrasadas", late, late ? "alert" : ""],
-         [
-            "Concluídas em " +
-               new Intl.DateTimeFormat("pt-BR", {
-                  month: "long",
-                  timeZone: "UTC",
-               }).format(new Date(S.clock)),
-            cnt(
-               (c) =>
-                  ["aguardando", "fechado"].includes(c.status) &&
-                  inMonth(c.doneAt),
-            ),
-            "",
-         ],
-      ];
-      let rows = S.cases.filter(FILTERS[P.filter].f);
-      if (P.filter === "concluidos")
-         rows = rows.slice().sort((a, b) => b.doneAt - a.doneAt);
-      let h =
-         '<div class="p-h"><h2>Solicitações</h2><span>atualiza sozinho, conforme as mensagens chegam</span><span class="p-fict">dados fictícios</span></div>' +
-         '<div class="kpis">' +
-         kpis
-            .map(
-               ([l, v, c]) =>
-                  '<div class="kpi ' +
-                  c +
-                  '"><b>' +
-                  v +
-                  "</b><span>" +
-                  l +
-                  "</span></div>",
-            )
-            .join("") +
-         "</div>" +
-         '<div class="filters">' +
-         Object.keys(FILTERS)
-            .map(
-               (k) =>
-                  '<button data-filter="' +
-                  k +
-                  '" class="' +
-                  (P.filter === k ? "on" : "") +
-                  '">' +
-                  FILTERS[k].label +
-                  "</button>",
-            )
-            .join("") +
-         "</div>" +
-         '<div class="table"><div class="row head"><span>Solicitação</span><span class="r-hide">Responsável</span><span>Status</span></div>';
-      if (!rows.length)
-         h += '<div class="empty">Nenhuma solicitação neste filtro.</div>';
-      const live = liveCase(S);
-      rows.forEach((c) => {
-         const lt = D.isLate(S, c);
-         h +=
-            '<button class="row' +
-            (ui.freshCases.has(c.num) ? " fresh" : "") +
-            (live && live.num === c.num ? " live" : "") +
-            '" data-case="' +
-            c.num +
-            '">' +
-            '<span class="r-title"><span class="r-num">#' +
-            c.num +
-            "</span><b>" +
-            esc(D.shortDesc(c)) +
-            "</b><small>" +
-            D.CATS[c.cat] +
-            " · apto " +
-            c.apto +
-            " · aberta " +
-            D.fmtFull(c.createdAt) +
-            "</small></span>" +
-            '<span class="r-cell r-hide">' +
-            (c.resp
-               ? cap(D.STAFF[c.resp].area) +
-                 "<small>" +
-                 D.STAFF[c.resp].Nome +
-                 "</small>"
-               : "<small>a definir</small>") +
-            "</span>" +
-            '<span class="r-cell">' +
-            pills(c) +
-            (c.prazo && D.isOpen(c)
-               ? '<small style="' +
-                 (lt ? "color:var(--red)" : "") +
-                 '">previsão ' +
-                 D.fmtDay(c.prazo) +
-                 "</small>"
-               : c.doneAt
-                 ? "<small>em " + D.fmtDay(c.doneAt) + "</small>"
-                 : "") +
-            "</span>" +
-            "</button>";
-      });
-      h += "</div>";
-      if (ui.tab === "ricardo") ui.freshCases.clear();
-      return h;
-   }
-
-   function panelCase() {
-      const P = ui.panel;
-      const c = D.findCase(S, P.num);
-      const isF = c.owner === "fernanda";
-      const aguardam = 1 + c.watchers.length;
-      const staff = c.resp ? D.STAFF[c.resp] : null;
-      let h =
-         '<button class="back" data-back>← Solicitações</button>' +
-         '<div class="case-head"><h2><span>#' +
-         c.num +
-         "</span> " +
-         esc(D.shortDesc(c)) +
-         "</h2><div>" +
-         pills(c) +
-         "</div></div>" +
-         '<div class="case-grid"><div>' +
-         '<div class="card"><h3>Solicitação</h3><dl class="facts">' +
-         fact("Categoria", D.CATS[c.cat]) +
-         (c.onde ? fact("Onde", esc(c.onde)) : "") +
-         fact("Unidade", "Apto " + c.apto) +
-         fact("Aberta em", D.fmtFull(c.createdAt)) +
-         fact("Responsável", staff ? staff.label : "a definir") +
-         fact(
-            "Previsão",
-            c.prazo ? D.fmtDay(c.prazo) : "quando alguém assumir",
-         ) +
-         fact("Canal", "WhatsApp") +
-         fact(
-            "Aguardando aviso",
-            aguardam + (aguardam > 1 ? " moradores" : " morador"),
-         ) +
-         "</dl>" +
-         (c.desc ? '<p class="desc">“' + esc(c.desc) + "”</p>" : "") +
-         (c.doneNote
-            ? '<p class="desc">Observação do executor: “' +
-              esc(c.doneNote) +
-              "”</p>"
-            : "") +
-         (c.photo || c.donePhoto
-            ? '<div class="thumbs">' +
-              (c.photos || (c.photo ? [c.photo] : []))
-                 .map(
-                    (p) =>
-                       '<figure><img src="' +
-                       D.PHOTOS[p].src +
-                       '" alt="">Foto do morador</figure>',
-                 )
-                 .join("") +
-              (c.donePhotos || (c.donePhoto ? [c.donePhoto] : []))
-                 .map(
-                    (p) =>
-                       '<figure><img src="' +
-                       D.PHOTOS[p].src +
-                       '" alt="">Foto do serviço</figure>',
-                 )
-                 .join("") +
-              '</div><span class="p-ann">Imagens ilustrativas</span>'
-            : "") +
-         '</div></div><div><div class="card">';
-      if (c.status === "novo") {
-         h +=
-            '<div class="assign"><h3>Quem vai cuidar?</h3><p class="muted-s">“Outro assunto” não tem responsável automático.</p><div class="opts">' +
-            Object.keys(D.STAFF)
-               .map(
-                  (k) =>
-                     '<button class="opt' +
-                     (P.resp === k ? " on" : "") +
-                     '" data-resp="' +
-                     k +
-                     '"><b>' +
-                     cap(D.STAFF[k].area) +
-                     "</b>" +
-                     D.STAFF[k].Nome +
-                     "</button>",
-               )
-               .join("") +
-            '</div><button class="btn btn-primary" data-assign>Encaminhar</button></div>';
-      } else {
-         const quem = isF ? "a moradora" : "o morador";
-         let box;
-         if (c.status === "reaberto")
-            box = [
-               "warn",
-               "Reaberta: " +
-                  quem +
-                  " disse que ainda não foi resolvido. A " +
-                  staff.area +
-                  " foi avisada.",
-            ];
-         else if (D.isLate(S, c))
-            box = [
-               "warn",
-               "Previsão vencida em " +
-                  D.fmtDay(c.prazo) +
-                  ". O " +
-                  staff.nome +
-                  " ainda não concluiu e já recebeu lembrete.",
-            ];
-         else if (
-            c.status === "atribuido" &&
-            c.timeline.some((e) => e.kind === "lembrete")
-         )
-            box = [
-               "warn",
-               "O " +
-                  staff.nome +
-                  " ainda não assumiu nem deu previsão. Já recebeu lembrete; você foi alertado depois de 24 h.",
-            ];
-         else if (c.status === "atribuido")
-            box = [
-               "info",
-               "Encaminhada à " +
-                  staff.area +
-                  " pela categoria. Aguardando o " +
-                  staff.nome +
-                  " assumir e dizer a previsão.",
-            ];
-         else if (c.status === "andamento" && c.waiting)
-            box = [
-               "info",
-               "O " +
-                  staff.nome +
-                  " mandou uma dúvida para a moradora e aguarda a resposta.",
-            ];
-         else if (c.status === "andamento")
-            box = [
-               "info",
-               "O " +
-                  staff.nome +
-                  " está cuidando. Previsão: " +
-                  D.fmtDayLong(c.prazo) +
-                  ".",
-            ];
-         else if (c.status === "aguardando")
-            box = [
-               "ok",
-               "Concluída pela " +
-                  staff.area +
-                  ". Aguardando " +
-                  quem +
-                  " confirmar.",
-            ];
-         else
-            box = [
-               "ok",
-               c.timeline.some((e) => e.kind === "confirmado")
-                  ? "Encerrada: " + quem + " confirmou que foi resolvido."
-                  : "Encerrada.",
-            ];
-         h +=
-            '<h3>Situação</h3><div class="state-box ' +
-            box[0] +
-            '">' +
-            box[1] +
-            "</div>";
-      }
-      h += '</div><div class="card"><h3>Linha do tempo</h3><ul class="tl">';
-      const from = ui.freshTl[c.num];
-      c.timeline.forEach((e, i) => {
-         h +=
-            '<li class="k-' +
-            e.kind +
-            (from != null && i >= from ? " fresh" : "") +
-            '"><time>' +
-            D.fmtFull(e.t) +
-            "</time>" +
-            (e.channel ? '<span class="wa">WhatsApp</span> · ' : "") +
-            esc(e.label) +
-            (e.photo
-               ? '<img src="' + D.PHOTOS[e.photo].src + '" alt="">'
-               : "") +
-            "</li>";
-      });
-      h += "</ul></div></div></div>";
-      if (ui.tab === "ricardo") delete ui.freshTl[c.num];
-      return h;
-   }
-   const fact = (k, v) => "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>";
 
    function renderPanel() {
       D.panelSelect.close();
@@ -1644,8 +1336,8 @@
             : ui.panel.section === "perfil"
               ? panelNavigation.profile()
               : ui.panel.view === "case"
-                ? panelCase()
-                : panelList();
+                ? panelRequests.detail(S, ui)
+                : panelRequests.list(S, ui);
       el.innerHTML =
          panelNavigation.sidebar(S, ui.panel) +
          '<div class="p-main">' +
@@ -2143,6 +1835,13 @@
       const P = ui.panel;
       const t = (selector) => e.target.closest(selector);
       let b;
+      if (t("[data-panel-menu-close]")) {
+         P.menuOpen = false;
+         P.accountOpen = false;
+         render();
+         $("[data-panel-menu]", $("#panel"))?.focus({ preventScroll: true });
+         return true;
+      }
       if (!panelSignedIn) {
          if (t("[data-login-toggle]")) {
             panelLogin.toggle();
@@ -2207,6 +1906,15 @@
             P.condoOpen = P.condoOpen === false;
          }
          render();
+         if (P.menuOpen && t("[data-panel-menu]")) {
+            $("#panel-navigation [data-panel-menu-close]", $("#panel"))?.focus({
+               preventScroll: true,
+            });
+         } else if (P.menuOpen && t("[data-panel-group]")) {
+            $("[data-panel-group]", $("#panel"))?.focus({
+               preventScroll: true,
+            });
+         }
          return true;
       }
       if ((b = t("[data-condo-page]"))) {
@@ -2251,7 +1959,7 @@
          return navigatePanel("pedidos");
       }
       if ((b = t("[data-filter]"))) {
-         if (!Object.keys(FILTERS).includes(b.dataset.filter)) {
+         if (!panelRequests.hasFilter(b.dataset.filter)) {
             return;
          }
          cancelTransition();
@@ -2519,11 +2227,20 @@
       guideMin = localStorage.getItem("domio-guia") === "min";
    } catch (e) {}
    function applyGuide() {
-      document.body.classList.toggle("guide-min", guideMin);
+      const tablet = !!window.matchMedia?.(
+         "(min-width: 641px) and (max-width: 980px)",
+      ).matches;
+      document.body.classList.toggle("guide-min", guideMin && !tablet);
       const b = document.getElementById("guide-toggle");
-      if (b) b.setAttribute("aria-pressed", String(!guideMin));
+      if (b) b.setAttribute("aria-pressed", String(!guideMin || tablet));
    }
    function setGuide(min) {
+      if (
+         window.matchMedia?.("(min-width: 641px) and (max-width: 980px)")
+            .matches
+      ) {
+         return;
+      }
       guideMin = min;
       try {
          localStorage.setItem("domio-guia", min ? "min" : "full");
@@ -2531,6 +2248,20 @@
       applyGuide();
       renderExplain();
       renderTransitionNotice();
+   }
+   function onLayoutResize() {
+      applyGuide();
+      if (
+         ui.panel.menuOpen &&
+         !window.matchMedia("(max-width: 640px)").matches
+      ) {
+         ui.panel.menuOpen = false;
+         ui.panel.accountOpen = false;
+         renderPanel();
+      }
+      if (ui.transition) {
+         renderTransitionNotice();
+      }
    }
    function toggleFullscreen() {
       if (document.fullscreenElement) document.exitFullscreen();
@@ -2547,6 +2278,10 @@
       if (count) {
          count.textContent = String(Math.ceil(pending.remaining / 1000));
       }
+      const progress = $("#persona-transition [data-transition-progress]");
+      if (progress) {
+         progress.value = pending.remaining;
+      }
    }
 
    function renderTransitionNotice() {
@@ -2560,20 +2295,47 @@
          el.innerHTML = "";
          return;
       }
+      const mobile = !!window.matchMedia?.("(max-width: 640px)").matches;
+      const transitionDescription = {
+         2: "A solicitação foi encaminhada para quem vai atender.",
+         3: "A previsão está disponível para a moradora.",
+         5: "A conclusão está disponível para a moradora.",
+         6: "A confirmação está disponível no painel do síndico.",
+      }[pending.step];
+      el.classList.toggle("is-paused", pending.paused);
+      if (mobile && !pending.paused) {
+         el.setAttribute("role", "dialog");
+         el.setAttribute("aria-modal", "true");
+         el.setAttribute("aria-label", "Próxima tela da simulação");
+      } else {
+         el.removeAttribute?.("role");
+         el.removeAttribute?.("aria-modal");
+         el.removeAttribute?.("aria-label");
+      }
       el.innerHTML =
          '<div class="persona-transition-head"><div><strong role="status">Próxima tela: ' +
          esc(WHO[pending.actor].name) +
          "</strong><p>" +
          (pending.paused
             ? "Continue quando terminar de ler."
-            : "Leia a confirmação antes de continuar.") +
+            : mobile && transitionDescription
+              ? transitionDescription
+              : "Leia a confirmação antes de continuar.") +
          "</p></div>" +
          (pending.paused
             ? '<span class="persona-transition-count">Pausado</span>'
             : '<span class="persona-transition-count" role="timer" aria-label="Tempo restante para a troca de persona" aria-live="off"><span data-transition-seconds>' +
               Math.ceil(pending.remaining / 1000) +
               "</span>s</span>") +
-         '</div><div class="persona-transition-actions"><button class="btn btn-primary" data-action="transition-now">Ir agora</button>' +
+         "</div>" +
+         (mobile && !pending.paused
+            ? '<progress class="persona-transition-progress" data-transition-progress aria-label="Tempo restante" max="' +
+              PERSONA_DELAY +
+              '" value="' +
+              pending.remaining +
+              '"></progress>'
+            : "") +
+         '<div class="persona-transition-actions"><button class="btn btn-primary" data-action="transition-now">Ir agora</button>' +
          (pending.paused
             ? ""
             : '<button class="btn btn-ghost" data-action="transition-pause">Ler com calma</button>') +
@@ -2670,18 +2432,75 @@
          }
       });
       $("#reset").addEventListener("click", restart);
+      $("#simulation-toggle").addEventListener("click", (event) => {
+         const button = event.currentTarget;
+         const expanded = button.getAttribute("aria-expanded") === "true";
+         button.setAttribute("aria-expanded", String(!expanded));
+         button.textContent = expanded
+            ? "Mostrar controles"
+            : "Recolher controles";
+         $("#simulation-controls").classList.toggle("is-collapsed", expanded);
+      });
       applyGuide();
+      window.addEventListener("resize", onLayoutResize);
       $("#guide-toggle").addEventListener("click", () => setGuide(!guideMin));
       $(".explain").addEventListener("click", (e) => {
          if (e.target.closest("[data-guide-min]")) setGuide(!guideMin);
       });
       $("#fullscreen").addEventListener("click", toggleFullscreen);
       document.addEventListener("keydown", (e) => {
+         if (
+            ui.transition &&
+            !ui.transition.paused &&
+            window.matchMedia?.("(max-width: 640px)").matches
+         ) {
+            if (e.key === "Escape") {
+               e.preventDefault();
+               pauseTransition();
+               return;
+            }
+            if (e.key === "Tab") {
+               const now = $(
+                  "#persona-transition [data-action=transition-now]",
+               );
+               const pause = $(
+                  "#persona-transition [data-action=transition-pause]",
+               );
+               if (document.activeElement === (e.shiftKey ? now : pause)) {
+                  e.preventDefault();
+                  (e.shiftKey ? pause : now)?.focus({ preventScroll: true });
+               }
+            }
+         }
          if (onCondoKeydown(e)) {
             return;
          }
          if (dismissPanelAccount(e)) {
             return;
+         }
+         if (ui.panel.menuOpen && e.key === "Escape") {
+            e.preventDefault();
+            ui.panel.menuOpen = false;
+            renderPanel();
+            $("[data-panel-menu]", $("#panel"))?.focus({ preventScroll: true });
+            return;
+         }
+         if (ui.panel.menuOpen && e.key === "Tab") {
+            const menu = $("#panel-navigation", $("#panel"));
+            const focusable = Array.from(
+               menu.querySelectorAll("button:not(:disabled)"),
+            ).filter((button) => button.getClientRects().length);
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (
+               first &&
+               (e.shiftKey
+                  ? document.activeElement === first
+                  : document.activeElement === last)
+            ) {
+               e.preventDefault();
+               (e.shiftKey ? last : first).focus();
+            }
          }
          if (
             e.target.closest("input, textarea, select, [role=combobox]") ||
