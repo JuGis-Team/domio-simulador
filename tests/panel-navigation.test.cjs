@@ -7,12 +7,15 @@ const vm = require("node:vm");
 function setup() {
    let sequence = 0;
    let now = 0;
+   let width = 1280;
    const dueTimes = new Map();
    const timers = new Map();
    const elements = new Map();
    const storageReads = [];
    let focused = null;
    const document = {
+      body: { classList: { toggle() {} } },
+      getElementById: () => null,
       querySelectorAll: () => [],
       addEventListener() {},
       querySelector(selector) {
@@ -44,7 +47,13 @@ function setup() {
       },
    };
    const context = vm.createContext({
-      window: {},
+      window: {
+         matchMedia: (query) => ({
+            matches: query.includes("min-width")
+               ? width >= 641 && width <= 980
+               : width <= 640,
+         }),
+      },
       document,
       localStorage: {
          getItem(key) {
@@ -98,7 +107,7 @@ function setup() {
    vm.runInContext(
       source.replace(
          'document.addEventListener("DOMContentLoaded", init);',
-         "window.testUi = { boot, restart, dispatch, switchTab, goStep, navigatePanel, onPanelClick, onCondoInput, onCondoSubmit, onCondoKeydown, dismissPanelAccount, renderPanel, handoff, toast, login: () => panelLogin, state: () => S, ui: () => ui }; render = () => { renderPanel(); renderExplain(); }; renderHandoff = () => {};",
+         "window.testUi = { boot, restart, dispatch, switchTab, goStep, navigatePanel, onPanelClick, onCondoInput, onCondoSubmit, onCondoKeydown, dismissPanelAccount, onLayoutResize, renderPanel, handoff, toast, login: () => panelLogin, state: () => S, ui: () => ui }; render = () => { renderPanel(); renderExplain(); }; renderHandoff = () => {};",
       ),
       context,
    );
@@ -179,6 +188,7 @@ function setup() {
       choose,
       open,
       storageReads,
+      setWidth: (value) => (width = value),
       html: () => document.querySelector("#panel").innerHTML,
       header: () => document.querySelector(".browser-url").textContent,
       guide: () => document.querySelector("#explain").innerHTML,
@@ -211,6 +221,23 @@ test("menu começa em Solicitações e oferece Condomínio e Perfil separados", 
       /data-panel-menu aria-controls="panel-navigation" aria-expanded="false"/,
    );
    assert.equal((panel.match(/aria-current="page"/g) || []).length, 1);
+});
+
+test("ao mudar de celular para tablet, fecha o diálogo e mantém a navegação acessível", () => {
+   const { api, click, html, setWidth } = setup();
+   setWidth(390);
+   click("data-panel-menu");
+   assert.equal(api.ui().panel.menuOpen, true);
+
+   setWidth(768);
+   api.onLayoutResize();
+
+   assert.equal(api.ui().panel.menuOpen, false);
+   assert.doesNotMatch(
+      html(),
+      /role="dialog" aria-modal="true" aria-label="Menu de navegação"/,
+   );
+   assert.match(html(), /data-nav="pedidos"/);
 });
 
 test("menu móvel apresenta diálogo e pode ser fechado pelo controle de fechar", () => {

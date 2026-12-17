@@ -2249,6 +2249,20 @@
       renderExplain();
       renderTransitionNotice();
    }
+   function onLayoutResize() {
+      applyGuide();
+      if (
+         ui.panel.menuOpen &&
+         !window.matchMedia("(max-width: 640px)").matches
+      ) {
+         ui.panel.menuOpen = false;
+         ui.panel.accountOpen = false;
+         renderPanel();
+      }
+      if (ui.transition) {
+         renderTransitionNotice();
+      }
+   }
    function toggleFullscreen() {
       if (document.fullscreenElement) document.exitFullscreen();
       else if (document.documentElement.requestFullscreen)
@@ -2428,7 +2442,7 @@
          $("#simulation-controls").classList.toggle("is-collapsed", expanded);
       });
       applyGuide();
-      window.addEventListener("resize", applyGuide);
+      window.addEventListener("resize", onLayoutResize);
       $("#guide-toggle").addEventListener("click", () => setGuide(!guideMin));
       $(".explain").addEventListener("click", (e) => {
          if (e.target.closest("[data-guide-min]")) setGuide(!guideMin);

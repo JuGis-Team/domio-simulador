@@ -845,6 +845,72 @@ button.p-user {
       transform: translateX(0);
    }
 }
+
+/* O painel mantém a barra lateral no tablet, mas usa listas verticais. */
+@media (min-width: 641px) and (max-width: 980px) {
+   .case-grid {
+      grid-template-columns: minmax(0, 1fr);
+   }
+   .kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+   }
+   .table .row.head {
+      display: none;
+   }
+   .table button.row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+   }
+   .table .row .r-hide {
+      display: block;
+   }
+   .r-title,
+   .r-cell {
+      min-width: 0;
+      overflow-wrap: anywhere;
+   }
+   .p-unit-table {
+      overflow: visible;
+   }
+   .p-resident-table table {
+      min-width: 0;
+   }
+   .p-unit-table table,
+   .p-unit-table caption,
+   .p-unit-table tbody,
+   .p-unit-table tr,
+   .p-unit-table th,
+   .p-unit-table td {
+      display: block;
+      width: 100%;
+   }
+   .p-unit-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+   }
+   .p-unit-table tr {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+   }
+   .p-unit-table th,
+   .p-unit-table td {
+      padding: 4px 0;
+      border: 0;
+   }
+   .p-unit-table tbody th {
+      font-weight: 600;
+   }
+   .p-unit-table td::before {
+      content: attr(data-label) ": ";
+      color: var(--muted-foreground);
+   }
+   .p-unit-table td:last-child::before {
+      content: none;
+   }
+}
 @media (prefers-reduced-motion: reduce) {
    .p-nav-menu.is-open {
       animation: none;
