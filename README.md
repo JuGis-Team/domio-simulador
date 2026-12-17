@@ -18,7 +18,7 @@ O Prettier formata os arquivos compatíveis ao salvar, com três espaços por n�
 ## Como funciona
 
 - 6 etapas no topo. A tela de quem age abre sozinha, com um aviso ("agora é com o zelador").
-- Antes de trocar automaticamente de persona, a confirmação permanece na tela por 4 segundos. O painel lateral mostra a próxima persona, o contador regressivo e os controles de leitura. Em telas pequenas, essas informações aparecem em uma faixa compacta, sem sobrepor a conversa. "Ir agora" adianta a troca; "Ler com calma" mantém a tela até você continuar. Navegar pelas abas ou etapas, recomeçar ou executar outra ação cancela a troca pendente. A contagem fica suspensa quando a página está em segundo plano.
+- Antes de trocar automaticamente de persona, a confirmação permanece na tela por 8 segundos em todas as telas. No celular, um diálogo mostra a próxima persona, a contagem e uma barra de progresso. Em tablets, o guia permanece expandido. "Ir agora" adianta a troca; "Ler com calma" pausa a contagem e libera a conversa até você continuar. Navegar pelas abas ou etapas, recomeçar ou executar outra ação cancela a troca pendente. A contagem fica suspensa quando a página está em segundo plano.
 - Abas para ver o que cada pessoa vê na mesma etapa. A explicação ao lado diz o que fazer e o que cada um vê.
 - Após o prazo da tarefa do roteiro, os atalhos de conclusão e dúvida aguardam o avanço de dia. Para concluir no mesmo dia, o executor informa explicitamente por texto ou áudio e confirma a conclusão; também pode cancelá-la. As demais tarefas continuam acessíveis por "tarefas".
 - O botão que deve ser tocado pisca. Clicar numa etapa já feita volta no tempo.

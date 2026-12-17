@@ -4,7 +4,7 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-function setup() {
+function setup(mobile = false) {
    let now = 0;
    let sequence = 0;
    const timers = new Map();
@@ -20,12 +20,15 @@ function setup() {
                textContent: "",
                dataset: {},
                classList: { toggle() {} },
+               setAttribute() {},
+               removeAttribute() {},
+               focus() {},
             });
          return elements.get(selector);
       },
    };
    const context = vm.createContext({
-      window: {},
+      window: { matchMedia: () => ({ matches: mobile }) },
       document,
       localStorage: { getItem: () => null },
       performance: { now: () => now },
@@ -124,12 +127,39 @@ function setup() {
    };
 }
 
-test("mantém a confirmação por quatro segundos sem avançar o relógio simulado", () => {
+test("no celular aguarda oito segundos e mostra as ações do modal", () => {
+   const { api, open, advance, notice } = setup(true);
+   open();
+
+   assert.match(notice().innerHTML, /data-transition-progress/);
+   assert.match(notice().innerHTML, /Ir agora.*Ler com calma/);
+   advance(7999);
+   assert.equal(api.ui().tab, "fernanda");
+   advance(1);
+
+   assert.equal(api.ui().tab, "joao");
+});
+
+test("no celular a pausa mantém a confirmação até a pessoa continuar", () => {
+   const { api, open, advance, notice } = setup(true);
+   open();
+
+   advance(2000);
+   api.pauseTransition();
+   advance(10000);
+
+   assert.equal(api.ui().tab, "fernanda");
+   assert.match(notice().innerHTML, /Pausado/);
+   api.finishTransition();
+   assert.equal(api.ui().tab, "joao");
+});
+
+test("mantém a confirmação por oito segundos sem avançar o relógio simulado", () => {
    const { api, open, advance, guide, notice } = setup();
    open();
    const clock = api.state().clock;
 
-   advance(3999);
+   advance(7999);
    assert.equal(api.ui().tab, "fernanda");
    assert.equal(api.ui().step, 2);
    assert.match(guide(), /A seguir: Zelador/);
@@ -215,7 +245,7 @@ test("recomeçar cancela a troca antiga sem antecipar uma nova sessão", () => {
    assert.equal(api.ui().transition, null);
    assert.equal(api.ui().step, 1);
    open();
-   advance(3000);
+   advance(7000);
 
    assert.equal(api.ui().tab, "fernanda");
    advance(1000);
@@ -253,7 +283,7 @@ test("contagem considera apenas o tempo com a página visível", () => {
    assert.equal(api.ui().tab, "fernanda");
    document.hidden = false;
    api.onVisibilityChange();
-   advance(2499);
+   advance(6499);
    assert.equal(api.ui().tab, "fernanda");
    advance(1);
 
@@ -269,7 +299,7 @@ test("não começa a contagem quando a ação ocorre em segundo plano", () => {
    assert.equal(api.ui().tab, "fernanda");
    document.hidden = false;
    api.onVisibilityChange();
-   advance(3999);
+   advance(7999);
    assert.equal(api.ui().tab, "fernanda");
    advance(1);
 
@@ -293,24 +323,24 @@ test("preserva confirmações do zelador e da moradora e avança o dia imediatam
    choose("joao", "concl:128");
    choose("joao", "snophoto:128");
    assert.equal(api.ui().tab, "joao");
-   advance(4000);
+   advance(8000);
    assert.equal(api.ui().tab, "fernanda");
    choose("fernanda", "sim:128");
    assert.equal(api.ui().tab, "fernanda");
-   advance(4000);
+   advance(8000);
 
    assert.equal(api.ui().tab, "ricardo");
    assert.equal(api.ui().panel.view, "case");
    assert.equal(api.ui().panel.num, 128);
 });
 
-test("contador do guia mostra quatro, três, dois e um segundo até a troca", () => {
+test("contador do guia mostra os oito segundos até a troca", () => {
    const { api, open, advance, notice, seconds } = setup();
    open();
    assert.equal(notice().hidden, false);
-   assert.match(notice().innerHTML, /<span data-transition-seconds>4<\/span>s/);
+   assert.match(notice().innerHTML, /<span data-transition-seconds>8<\/span>s/);
 
-   for (const expected of ["3", "2", "1"]) {
+   for (const expected of ["7", "6", "5", "4", "3", "2", "1"]) {
       advance(1000);
       assert.equal(seconds(), expected);
       assert.equal(api.ui().tab, "fernanda");

@@ -43,7 +43,7 @@
    let panelLogoutTimer = null;
    const PANEL_LOGOUT_DELAY = 700;
    let panelSignedIn = true; // acesso local, independente das etapas da conversa
-   const PERSONA_DELAY = 4000;
+   const PERSONA_DELAY = 8000;
    let transitionTimer = null;
    let transitionStartedAt = null;
 
@@ -293,6 +293,11 @@
          }
       }
       render();
+      if (ui.transition && window.matchMedia?.("(max-width: 640px)").matches) {
+         $("#persona-transition [data-action=transition-now]")?.focus({
+            preventScroll: true,
+         });
+      }
       startTransitionClock();
    }
 
@@ -417,6 +422,9 @@
       ui.transition.paused = true;
       renderExplain();
       renderTransitionNotice();
+      $("#persona-transition [data-action=transition-now]")?.focus({
+         preventScroll: true,
+      });
    }
 
    function onVisibilityChange() {
@@ -2219,11 +2227,20 @@
       guideMin = localStorage.getItem("domio-guia") === "min";
    } catch (e) {}
    function applyGuide() {
-      document.body.classList.toggle("guide-min", guideMin);
+      const tablet = !!window.matchMedia?.(
+         "(min-width: 641px) and (max-width: 980px)",
+      ).matches;
+      document.body.classList.toggle("guide-min", guideMin && !tablet);
       const b = document.getElementById("guide-toggle");
-      if (b) b.setAttribute("aria-pressed", String(!guideMin));
+      if (b) b.setAttribute("aria-pressed", String(!guideMin || tablet));
    }
    function setGuide(min) {
+      if (
+         window.matchMedia?.("(min-width: 641px) and (max-width: 980px)")
+            .matches
+      ) {
+         return;
+      }
       guideMin = min;
       try {
          localStorage.setItem("domio-guia", min ? "min" : "full");
@@ -2247,6 +2264,10 @@
       if (count) {
          count.textContent = String(Math.ceil(pending.remaining / 1000));
       }
+      const progress = $("#persona-transition [data-transition-progress]");
+      if (progress) {
+         progress.value = pending.remaining;
+      }
    }
 
    function renderTransitionNotice() {
@@ -2260,20 +2281,47 @@
          el.innerHTML = "";
          return;
       }
+      const mobile = !!window.matchMedia?.("(max-width: 640px)").matches;
+      const transitionDescription = {
+         2: "A solicitação foi encaminhada para quem vai atender.",
+         3: "A previsão está disponível para a moradora.",
+         5: "A conclusão está disponível para a moradora.",
+         6: "A confirmação está disponível no painel do síndico.",
+      }[pending.step];
+      el.classList.toggle("is-paused", pending.paused);
+      if (mobile && !pending.paused) {
+         el.setAttribute("role", "dialog");
+         el.setAttribute("aria-modal", "true");
+         el.setAttribute("aria-label", "Próxima tela da simulação");
+      } else {
+         el.removeAttribute?.("role");
+         el.removeAttribute?.("aria-modal");
+         el.removeAttribute?.("aria-label");
+      }
       el.innerHTML =
          '<div class="persona-transition-head"><div><strong role="status">Próxima tela: ' +
          esc(WHO[pending.actor].name) +
          "</strong><p>" +
          (pending.paused
             ? "Continue quando terminar de ler."
-            : "Leia a confirmação antes de continuar.") +
+            : mobile && transitionDescription
+              ? transitionDescription
+              : "Leia a confirmação antes de continuar.") +
          "</p></div>" +
          (pending.paused
             ? '<span class="persona-transition-count">Pausado</span>'
             : '<span class="persona-transition-count" role="timer" aria-label="Tempo restante para a troca de persona" aria-live="off"><span data-transition-seconds>' +
               Math.ceil(pending.remaining / 1000) +
               "</span>s</span>") +
-         '</div><div class="persona-transition-actions"><button class="btn btn-primary" data-action="transition-now">Ir agora</button>' +
+         "</div>" +
+         (mobile && !pending.paused
+            ? '<progress class="persona-transition-progress" data-transition-progress aria-label="Tempo restante" max="' +
+              PERSONA_DELAY +
+              '" value="' +
+              pending.remaining +
+              '"></progress>'
+            : "") +
+         '<div class="persona-transition-actions"><button class="btn btn-primary" data-action="transition-now">Ir agora</button>' +
          (pending.paused
             ? ""
             : '<button class="btn btn-ghost" data-action="transition-pause">Ler com calma</button>') +
@@ -2380,12 +2428,36 @@
          $("#simulation-controls").classList.toggle("is-collapsed", expanded);
       });
       applyGuide();
+      window.addEventListener("resize", applyGuide);
       $("#guide-toggle").addEventListener("click", () => setGuide(!guideMin));
       $(".explain").addEventListener("click", (e) => {
          if (e.target.closest("[data-guide-min]")) setGuide(!guideMin);
       });
       $("#fullscreen").addEventListener("click", toggleFullscreen);
       document.addEventListener("keydown", (e) => {
+         if (
+            ui.transition &&
+            !ui.transition.paused &&
+            window.matchMedia?.("(max-width: 640px)").matches
+         ) {
+            if (e.key === "Escape") {
+               e.preventDefault();
+               pauseTransition();
+               return;
+            }
+            if (e.key === "Tab") {
+               const now = $(
+                  "#persona-transition [data-action=transition-now]",
+               );
+               const pause = $(
+                  "#persona-transition [data-action=transition-pause]",
+               );
+               if (document.activeElement === (e.shiftKey ? now : pause)) {
+                  e.preventDefault();
+                  (e.shiftKey ? pause : now)?.focus({ preventScroll: true });
+               }
+            }
+         }
          if (onCondoKeydown(e)) {
             return;
          }
