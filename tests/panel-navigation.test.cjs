@@ -87,6 +87,7 @@ function setup() {
       "panel-login.js",
       "profile-settings.js",
       "panel-navigation.js",
+      "panel-requests.js",
    ]) {
       vm.runInContext(
          fs.readFileSync(path.join(__dirname, "../js", file), "utf8"),

@@ -1,0 +1,747 @@
+/* =====================================================================
+   Layout de app (revisão 13/12): a simulação ocupa a tela
+   Referências: canvas do Storybook (painéis recolhíveis, tela cheia),
+   emulador do Botpress (painel lateral) e players de demo interativa
+   (Arcade, Navattic: guia em cartão compacto por cima da demo).
+   ===================================================================== */
+:root {
+   --top-h: 56px;
+   --tabs-h: 40px;
+   --gap: 12px;
+   --guide-w: 340px;
+}
+html,
+body {
+   height: 100%;
+}
+body {
+   min-height: 0;
+   height: 100vh;
+   display: flex;
+   flex-direction: column;
+   overflow: hidden;
+}
+
+/* uma linha só no topo: marca · etapas · ferramentas */
+.topbar {
+   position: relative;
+   flex: none;
+   height: var(--top-h);
+   padding: 0 16px;
+   gap: 16px;
+   flex-wrap: nowrap;
+}
+.brand {
+   flex: none;
+}
+.brand-logo {
+   width: 72px;
+}
+.steps {
+   position: static;
+   border: 0;
+   background: none;
+   flex: 1;
+   min-width: 0;
+   display: flex;
+   justify-content: center;
+}
+.steps-inner {
+   max-width: none;
+   margin: 0;
+   padding: 0;
+   gap: 4px;
+   overflow: hidden;
+}
+.step {
+   padding: 4px 6px;
+   gap: 6px;
+}
+.step-n {
+   width: 24px;
+   height: 24px;
+   font-size: 12px;
+}
+.step-l {
+   display: none;
+   font-size: 13px;
+}
+.step.current .step-l {
+   display: inline;
+}
+.step-line {
+   flex: 0 1 28px;
+   min-width: 8px;
+}
+.tools {
+   flex: none;
+   gap: 8px;
+   flex-wrap: nowrap;
+}
+.clock {
+   margin: 0;
+   flex-direction: row;
+   align-items: center;
+   gap: 6px;
+   color: var(--muted-foreground);
+   font-size: 13px;
+   padding-right: 4px;
+}
+.clock svg {
+   width: 16px;
+   height: 16px;
+}
+.clock-value {
+   color: var(--foreground);
+   font-size: 13px;
+   white-space: nowrap;
+}
+.toggle {
+   padding: 6px 12px;
+   font-size: 13px;
+}
+.btn-ghost {
+   padding: 6px 14px;
+   font-size: 13px;
+}
+.icon-tool {
+   width: 34px;
+   height: 34px;
+   display: grid;
+   place-items: center;
+   border: 1px solid var(--border);
+   background: var(--background);
+   color: var(--foreground);
+   border-radius: var(--radius-control);
+}
+.icon-tool svg {
+   width: 17px;
+   height: 17px;
+}
+.icon-tool:hover {
+   background: var(--accent);
+}
+.icon-tool[aria-pressed="true"] {
+   background: var(--primary-muted);
+   border-color: #ddd6fe;
+   color: var(--primary);
+}
+
+/* palco + guia ocupam o resto, sem largura máxima */
+.workspace {
+   flex: 1;
+   min-height: 0;
+   max-width: none;
+   margin: 0;
+   padding: var(--gap) 16px;
+   display: grid;
+   grid-template-columns: minmax(0, 1fr) var(--guide-w);
+   gap: 16px;
+   background: var(--muted-surface);
+}
+.stage {
+   min-width: 0;
+   min-height: 0;
+   display: flex;
+   flex-direction: column;
+   position: relative;
+}
+.tabs {
+   flex: none;
+   height: var(--tabs-h);
+   margin: 0 0 var(--gap);
+   align-items: center;
+   justify-content: center;
+   flex-wrap: nowrap;
+}
+.tab {
+   padding: 6px 14px;
+}
+.screen-host {
+   flex: 1;
+   min-height: 0;
+   align-items: stretch;
+}
+.pane {
+   height: 100%;
+   align-items: center;
+}
+:root {
+   --strip: 0px;
+}
+.phone {
+   --phone-h: min(
+      820px,
+      calc(
+         100vh - var(--top-h) - var(--tabs-h) - 3 * var(--gap) - 8px -
+            var(--strip)
+      )
+   );
+}
+.phone {
+   height: var(--phone-h);
+   flex: none;
+}
+.pane-panel {
+   align-items: stretch;
+}
+.pane-panel .browser {
+   height: 100%;
+}
+.panel {
+   grid-template-columns: 184px minmax(0, 1fr);
+}
+
+/* guia completo: coluna que rola sozinha */
+.explain {
+   position: static;
+   top: auto;
+   min-height: 0;
+   overflow-y: auto;
+   padding: 20px;
+   align-self: stretch;
+}
+.ex-head {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 8px;
+}
+.ex-min {
+   border: 1px solid var(--border);
+   background: var(--background);
+   color: var(--muted-foreground);
+   border-radius: var(--radius-control);
+   padding: 3px 10px;
+   font-size: 12px;
+   font-weight: 500;
+   flex: none;
+}
+.ex-min:hover {
+   color: var(--foreground);
+   background: var(--accent);
+}
+.explain h2 {
+   font-size: 20px;
+   line-height: 28px;
+}
+
+/* guia recolhido: vira uma faixa embaixo do palco (como a barra de capítulos dos players de demo).
+   O palco ganha a largura toda e nada fica tapado. */
+body.guide-min {
+   --strip: 60px;
+}
+body.guide-min .workspace {
+   grid-template-columns: minmax(0, 1fr);
+   grid-template-rows: minmax(0, 1fr) auto;
+   row-gap: 10px;
+}
+body.guide-min .explain {
+   display: flex;
+   align-items: center;
+   gap: 16px;
+   padding: 8px 10px 8px 18px;
+   min-height: 52px;
+   overflow: hidden;
+   border-radius: var(--radius-control);
+}
+body.guide-min .ex-head {
+   display: contents;
+}
+body.guide-min .ex-kicker {
+   flex: none;
+   white-space: nowrap;
+}
+body.guide-min .ex-min {
+   order: 9;
+}
+body.guide-min .explain h2,
+body.guide-min .ex-why,
+body.guide-min .ex-sees-l,
+body.guide-min .ex-sees,
+body.guide-min .ex-foot,
+body.guide-min .substeps,
+body.guide-min .ex-away,
+body.guide-min .ex-todo .lbl {
+   display: none;
+}
+body.guide-min .ex-todo {
+   flex: 1;
+   min-width: 0;
+   display: flex;
+   align-items: center;
+   gap: 12px;
+   margin: 0;
+   padding: 0;
+   background: none;
+}
+body.guide-min .ex-todo p {
+   overflow: hidden;
+   display: -webkit-box;
+   -webkit-line-clamp: 2;
+   -webkit-box-orient: vertical;
+   font-size: 13.5px;
+   line-height: 19px;
+}
+body.guide-min .ex-todo .btn {
+   width: auto;
+   margin: 0;
+   flex: none;
+   padding: 7px 16px;
+}
+
+@media (max-width: 1100px) {
+   :root {
+      --guide-w: 300px;
+   }
+   .chip-sim,
+   .toggle span {
+      display: none;
+   }
+   .step.current .step-l {
+      display: none;
+   }
+}
+@media (max-width: 860px) {
+   body {
+      height: auto;
+      overflow: auto;
+      display: block;
+   }
+   .topbar {
+      position: sticky;
+      top: 0;
+      height: auto;
+      padding: 8px 12px;
+      flex-wrap: wrap;
+   }
+   .steps {
+      order: 3;
+      flex-basis: 100%;
+   }
+   .workspace {
+      grid-template-columns: 1fr;
+   }
+   .explain {
+      order: -1;
+   }
+   .pane-panel .browser {
+      height: 80vh;
+   }
+}
+
+/* painel com mais espaço: coluna de status sem cortar */
+.row {
+   grid-template-columns: minmax(0, 1fr) 128px 168px;
+}
+
+/* guia como side sheet colado na borda direita (sem cartão flutuante, sem margem);
+   recolhido, vira uma faixa colada na borda de baixo */
+.workspace {
+   padding: 0;
+   gap: 0;
+}
+.stage {
+   padding: var(--gap) 16px;
+}
+.explain {
+   border: 0;
+   border-left: 1px solid var(--border);
+   border-radius: 0;
+   box-shadow: none;
+   padding: 20px 20px 24px;
+   background: var(--background);
+}
+body.guide-min .workspace {
+   row-gap: 0;
+}
+body.guide-min .stage {
+   padding-bottom: var(--gap);
+}
+body.guide-min .explain {
+   border-left: 0;
+   border-top: 1px solid var(--border);
+   border-radius: 0;
+   padding: 8px 16px;
+   min-height: 52px;
+}
+body.guide-min {
+   --strip: 52px;
+}
+.phone {
+   --phone-h: min(
+      820px,
+      calc(100vh - var(--top-h) - var(--tabs-h) - 3 * var(--gap) - var(--strip))
+   );
+}
+@media (max-width: 860px) {
+   .explain {
+      border-left: 0;
+      border-bottom: 1px solid var(--border);
+   }
+}
+
+/* abas de tela dentro do side sheet: o palco fica só com a simulação */
+:root {
+   --tabs-h: 0px;
+}
+.stage .tabs {
+   display: none;
+}
+.explain {
+   display: flex;
+   flex-direction: column;
+}
+.ex-tabs {
+   flex: none;
+   padding-bottom: 16px;
+   margin-bottom: 16px;
+   border-bottom: 1px solid var(--border);
+}
+.ex-tabs .lbl {
+   margin: 0 0 8px;
+}
+.explain .tabs {
+   height: auto;
+   margin: 0;
+   display: grid;
+   grid-auto-flow: column;
+   grid-auto-columns: 1fr;
+   gap: 4px;
+   padding: 4px;
+   background: var(--secondary);
+   border-radius: var(--radius-xl);
+}
+.explain .tab {
+   flex-direction: column;
+   align-items: flex-start;
+   gap: 0;
+   padding: 7px 10px;
+   border: 0;
+   border-radius: var(--radius-lg);
+   background: none;
+   animation: none;
+   text-align: left;
+   min-width: 0;
+}
+.explain .tab b {
+   font-size: 13px;
+   color: var(--foreground);
+   font-weight: 600;
+}
+.explain .tab span {
+   font-size: 11px;
+   color: var(--muted-foreground);
+   white-space: nowrap;
+}
+.explain .tab:hover {
+   background: rgba(255, 255, 255, 0.6);
+}
+.explain .tab.on {
+   background: var(--background);
+   box-shadow:
+      0 1px 2px rgba(24, 24, 27, 0.08),
+      0 0 0 1px var(--border);
+}
+.explain .tab.on b,
+.explain .tab.on span {
+   color: inherit;
+}
+.explain .tab.on b {
+   color: var(--foreground);
+}
+.explain .tab.on span {
+   color: var(--muted-foreground);
+}
+.explain .tab em {
+   order: -1;
+   margin-bottom: 2px;
+   padding: 0;
+   background: none;
+   color: var(--primary);
+   font-size: 10.5px;
+   font-weight: 600;
+   display: inline-flex;
+   align-items: center;
+   gap: 4px;
+}
+.explain .tab em::before {
+   content: "";
+   width: 6px;
+   height: 6px;
+   border-radius: 50%;
+   background: var(--primary);
+   animation: pulse 1.6s ease-in-out infinite;
+}
+.explain .tab.on em {
+   background: none;
+   color: var(--primary);
+}
+.explain .tab.actor:not(.on) {
+   box-shadow: inset 0 0 0 1.5px var(--primary);
+}
+.explain .tab i {
+   top: -5px;
+   right: -4px;
+}
+@keyframes pulse {
+   0%,
+   100% {
+      opacity: 1;
+   }
+   50% {
+      opacity: 0.35;
+   }
+}
+.ex-body {
+   min-height: 0;
+}
+
+/* recolhido: a faixa de baixo leva as abas compactas à esquerda */
+body.guide-min .ex-body {
+   display: contents;
+}
+body.guide-min .ex-tabs {
+   padding: 0;
+   margin: 0;
+   border: 0;
+}
+body.guide-min .ex-tabs .lbl,
+body.guide-min .explain .tab span {
+   display: none;
+}
+body.guide-min .explain .tabs {
+   padding: 3px;
+   border-radius: var(--radius-control);
+}
+body.guide-min .explain .tab {
+   padding: 5px 12px;
+   border-radius: var(--radius-control);
+   flex-direction: row;
+   align-items: center;
+   gap: 6px;
+}
+body.guide-min .explain .tab em {
+   order: 1;
+   margin: 0;
+   font-size: 0;
+}
+body.guide-min .explain .tab em::before {
+   font-size: 0;
+}
+
+body.guide-min .explain {
+   flex-direction: row;
+   align-items: center;
+}
+body.guide-min .ex-tabs {
+   flex: none;
+}
+
+/* um lugar só para trocar de tela; o que cada um vê vira legenda da aba aberta */
+.tab-sees {
+   margin: 10px 2px 0;
+   font-size: 12.5px;
+   line-height: 18px;
+   color: var(--muted-foreground);
+}
+.tab-sees b {
+   color: var(--foreground);
+   font-weight: 600;
+}
+.tab-sees .link {
+   font-size: 12.5px;
+}
+.ex-why {
+   font-size: 13.5px;
+   line-height: 20px;
+   color: var(--muted-foreground);
+   margin: 0 0 14px;
+}
+.explain h2 {
+   margin: 6px 0 4px;
+}
+body.guide-min .tab-sees {
+   display: none;
+}
+
+/* abas com a mesma altura: "age agora" vira só um ponto no canto (o texto continua para leitor de tela) */
+.explain .tab {
+   height: 52px;
+   justify-content: center;
+}
+.explain .tab em {
+   position: absolute;
+   top: 8px;
+   right: 8px;
+   margin: 0;
+   font-size: 0;
+   gap: 0;
+}
+.explain .tab em::before {
+   width: 7px;
+   height: 7px;
+}
+body.guide-min .explain .tab {
+   height: 32px;
+}
+body.guide-min .explain .tab em {
+   position: static;
+}
+
+/* ponto de "age agora" alinhado ao nome, logo depois dele */
+.explain .tab b {
+   display: inline-flex;
+   align-items: center;
+   gap: 6px;
+}
+.explain .tab em,
+body.guide-min .explain .tab em {
+   position: static;
+   order: 0;
+   display: inline-flex;
+   font-size: 0;
+   margin: 0;
+   padding: 0;
+}
+
+/* aviso de novidade igual nas três telas: contador verde no canto da aba */
+.explain .tab i {
+   position: absolute;
+   top: 6px;
+   right: 6px;
+   min-width: 18px;
+   height: 18px;
+   padding: 0 5px;
+   border-radius: 9px;
+   background: var(--wa-green);
+   color: #fff;
+   font-size: 11px;
+   font-weight: 700;
+   font-style: normal;
+   line-height: 18px;
+   text-align: center;
+   box-shadow: 0 0 0 2px var(--secondary);
+}
+.explain .tab.on i {
+   box-shadow: 0 0 0 2px var(--background);
+}
+body.guide-min .explain .tab i {
+   position: static;
+   margin-left: 2px;
+   box-shadow: none;
+}
+
+/* Contagem no guia, sem sobrepor a conversa do protótipo. */
+.persona-transition {
+   padding: 12px;
+   border-radius: var(--radius-xl);
+   background: var(--primary-muted);
+   color: var(--foreground);
+}
+.persona-transition[hidden] {
+   display: none;
+}
+.persona-transition-head {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 12px;
+}
+.persona-transition-head strong {
+   font-size: 14px;
+}
+.persona-transition-head p {
+   margin: 4px 0 0;
+   font-size: 12px;
+   color: var(--muted-foreground);
+}
+.persona-transition-count {
+   flex-shrink: 0;
+   min-width: 52px;
+   padding: 8px;
+   border-radius: var(--radius-lg);
+   background: var(--background);
+   color: var(--primary);
+   font-size: 20px;
+   font-weight: 700;
+   font-variant-numeric: tabular-nums;
+   text-align: center;
+}
+.persona-transition-actions {
+   display: flex;
+   gap: 8px;
+   margin-top: 10px;
+}
+.persona-transition-actions .btn {
+   flex: 1;
+}
+body.guide-min .explain.reading-confirmation {
+   flex-wrap: wrap;
+   overflow: visible;
+}
+body.guide-min .reading-confirmation .persona-transition {
+   display: flex;
+   align-items: center;
+   gap: 12px;
+   padding: 0;
+   background: none;
+}
+body.guide-min .reading-confirmation .persona-transition-head p {
+   display: none;
+}
+body.guide-min .reading-confirmation .persona-transition-actions {
+   margin: 0;
+}
+body.guide-min .reading-confirmation .persona-transition-count {
+   padding: 4px 8px;
+   font-size: 16px;
+}
+@media (max-width: 860px) {
+   .explain.reading-confirmation,
+   body.guide-min .explain.reading-confirmation {
+      padding: 8px 12px;
+      gap: 8px;
+      overflow: visible;
+      flex-direction: column;
+      align-items: stretch;
+   }
+   .reading-confirmation .ex-tabs {
+      margin: 0 0 8px;
+      padding: 0;
+      border: 0;
+   }
+   .reading-confirmation .ex-tabs .lbl,
+   .reading-confirmation .tab-sees,
+   .reading-confirmation .ex-head,
+   .reading-confirmation h2,
+   .reading-confirmation .persona-transition-head p,
+   .reading-confirmation .tab span {
+      display: none;
+   }
+   .explain.reading-confirmation .tab {
+      height: 32px;
+   }
+   .reading-confirmation .persona-transition,
+   body.guide-min .reading-confirmation .persona-transition {
+      display: block;
+      padding: 8px;
+      background: var(--primary-muted);
+   }
+   .reading-confirmation .persona-transition-head strong {
+      font-size: 12px;
+   }
+   .reading-confirmation .persona-transition-count {
+      min-width: 40px;
+      padding: 2px 6px;
+      font-size: 16px;
+   }
+   .reading-confirmation .persona-transition-actions,
+   body.guide-min .reading-confirmation .persona-transition-actions {
+      margin-top: 6px;
+   }
+   .reading-confirmation .persona-transition-actions .btn {
+      padding: 6px 10px;
+      font-size: 12px;
+   }
+}

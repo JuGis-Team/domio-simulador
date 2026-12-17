@@ -1,0 +1,647 @@
+/* =====================================================================
+   Domus · o design system do Dômio (revisão 13/12)
+   Tokens dm.sys de ~/Downloads/fiap-design-system/prototipo/src/temas.css (modo claro).
+   As variáveis antigas passam a apontar para os papéis do Domus; as regras abaixo
+   trocam o que era específico da marca antiga (fundo escuro, serifada, raios).
+   ===================================================================== */
+@font-face {
+   font-family: "Plus Jakarta Sans";
+   font-style: normal;
+   font-weight: 200 800;
+   font-display: swap;
+   src: url(../fonts/plus-jakarta-sans-latin-wght-normal.woff2) format("woff2");
+   unicode-range:
+      U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+      U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+      U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+   font-family: "Plus Jakarta Sans";
+   font-style: normal;
+   font-weight: 200 800;
+   font-display: swap;
+   src: url(../fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2)
+      format("woff2");
+   unicode-range:
+      U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+      U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+      U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+:root {
+   /* dm.sys.color (claro) */
+   --background: #ffffff;
+   --foreground: #18181b;
+   --card: #ffffff;
+   --muted-surface: #fafafa; /* dm.sys.color.muted */
+   --muted-foreground: #67676f;
+   --primary: #7c3aed;
+   --primary-foreground: #ffffff;
+   --secondary: #f4f4f5;
+   --accent: #f4f4f5;
+   --link: #6d28d9;
+   --border: #e4e4e7;
+   --border-strong: #a1a1aa;
+   --ring: #7c3aed;
+   --logo: #a78bfa;
+   --destructive: #b91c1c;
+   --destructive-muted: #fef2f2;
+   --destructive-muted-foreground: #991b1b;
+   --destructive-indicator: #ef4444;
+   --success: #047857;
+   --success-muted: #ecfdf5;
+   --success-muted-foreground: #065f46;
+   --success-indicator: #10b981;
+   --warning: #b45309;
+   --warning-muted: #fffbeb;
+   --warning-muted-foreground: #92400e;
+   --warning-indicator: #f59e0b;
+   --info: #1d4ed8;
+   --info-muted: #eff6ff;
+   --info-muted-foreground: #1e40af;
+   --info-indicator: #3b82f6;
+   --primary-muted: #f5f3ff; /* violet.50: fundo do "o que fazer agora" e do item selecionado */
+   --radius-control: 9999px;
+   --radius-lg: 12px;
+   --radius-xl: 16px;
+   --radius-2xl: 24px;
+   /* nomes antigos do simulador apontando para os papéis do Domus */
+   --ink: var(--foreground);
+   --vio: var(--primary);
+   --lav: var(--logo);
+   --tint: var(--primary-muted);
+   --surf: var(--muted-surface);
+   --body: #3f3f46;
+   --muted: #67676f;
+   --line: var(--border);
+   --deep: #27272a;
+   --green: var(--success);
+   --amber: var(--warning);
+   --red: var(--destructive);
+}
+body {
+   font-family:
+      "Plus Jakarta Sans",
+      system-ui,
+      -apple-system,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+   background: var(--background);
+   color: var(--body);
+}
+.intro h1,
+.brand-name,
+.p-logo b,
+.p-h h2,
+.case-head h2,
+.explain h2,
+.sp-brand b,
+.spage h3 {
+   font-family: inherit;
+   letter-spacing: -0.025em;
+   font-weight: 600;
+}
+:focus-visible {
+   outline-color: var(--ring);
+}
+
+/* marca: logo e símbolo oficiais (Foundations · Logotipo) */
+.brand-logo,
+.p-logo img,
+.intro-logo,
+.sp-brand .logo-img {
+   display: block;
+   height: auto;
+}
+.brand-logo {
+   width: 82px;
+}
+.intro-logo {
+   width: 118px;
+   margin-bottom: 20px;
+}
+.p-logo img {
+   width: 82px;
+}
+.sp-brand .logo-img {
+   width: 68px;
+}
+.wa-avatar {
+   background: #18181b url(../img/simbolo-escuro.svg) center/auto 58% no-repeat;
+}
+
+/* intro */
+.intro {
+   background: rgba(24, 24, 27, 0.55);
+}
+.intro-card {
+   border-radius: var(--radius-2xl);
+   border: 1px solid var(--border);
+}
+.intro h1 {
+   font-size: 28px;
+   line-height: 32px;
+   color: var(--foreground);
+}
+.intro-roles li {
+   background: var(--muted-surface);
+   border: 1px solid var(--border);
+   border-radius: var(--radius-lg);
+}
+.intro-note {
+   border-left-color: var(--logo);
+}
+
+/* topo claro, como o painel do Domus */
+.topbar {
+   background: var(--background);
+   color: var(--foreground);
+   border-bottom: 1px solid var(--border);
+}
+.chip-sim {
+   background: var(--warning-muted);
+   color: var(--warning-muted-foreground);
+   font-weight: 500;
+}
+.clock-label {
+   color: var(--muted-foreground);
+}
+.clock-value {
+   color: var(--foreground);
+}
+.btn {
+   border-radius: var(--radius-control);
+   font-weight: 500;
+   padding: 8px 16px;
+}
+.btn-primary {
+   background: var(--primary);
+   color: var(--primary-foreground);
+}
+.btn-primary:hover {
+   background: #6d28d9;
+}
+.btn-ghost,
+.toggle {
+   background: var(--background);
+   color: var(--foreground);
+   border: 1px solid var(--border);
+   border-radius: var(--radius-control);
+   font-weight: 500;
+}
+.btn-ghost:hover,
+.toggle:hover {
+   background: var(--accent);
+}
+.toggle input {
+   accent-color: var(--primary);
+}
+
+/* etapas e abas */
+.steps {
+   border-bottom-color: var(--border);
+}
+.step-n {
+   border-color: var(--border);
+}
+.step.done .step-n {
+   background: var(--success);
+   border-color: var(--success);
+}
+.step.current .step-n {
+   background: var(--primary);
+   border-color: var(--primary);
+   box-shadow: 0 0 0 4px var(--primary-muted);
+}
+.step.ahead .step-n {
+   border-color: var(--primary);
+   color: var(--primary);
+}
+.step.ahead {
+   color: var(--primary);
+}
+.step:not(:disabled):hover {
+   background: var(--accent);
+   border-radius: var(--radius-control);
+}
+.step-line.on {
+   background: var(--success);
+}
+.tab {
+   border: 1px solid var(--border);
+   border-radius: var(--radius-control);
+   padding: 7px 16px;
+}
+.tab.on {
+   background: var(--foreground);
+   border-color: var(--foreground);
+}
+.tab.on em {
+   background: var(--primary);
+}
+.tab em {
+   background: var(--primary-muted);
+   color: var(--primary);
+}
+.tab.actor:not(.on) {
+   border-color: var(--primary);
+}
+.handoff {
+   background: var(--foreground);
+   border-radius: var(--radius-control);
+}
+
+/* explicação */
+.explain {
+   border-color: var(--border);
+   border-radius: var(--radius-2xl);
+   padding: 24px;
+}
+.explain h2 {
+   font-size: 24px;
+   line-height: 32px;
+   color: var(--foreground);
+}
+.ex-kicker {
+   color: var(--primary);
+   letter-spacing: 0;
+   text-transform: none;
+   font-weight: 600;
+}
+.ex-todo {
+   background: var(--primary-muted);
+   border-radius: var(--radius-xl);
+}
+.ex-todo .lbl {
+   color: var(--primary);
+}
+.ex-away {
+   background: var(--warning-muted);
+   color: var(--warning-muted-foreground);
+   border-radius: var(--radius-lg);
+}
+.lbl {
+   text-transform: none;
+   letter-spacing: 0;
+   font-size: 12px;
+   font-weight: 500;
+   color: var(--muted-foreground);
+}
+.ex-sees button {
+   border-radius: var(--radius-lg);
+}
+.ex-sees button.on {
+   border-color: var(--foreground);
+   box-shadow: inset 3px 0 0 var(--primary);
+}
+.link {
+   color: var(--link);
+   font-weight: 600;
+}
+
+/* navegador e painel: fundo branco, menu lateral claro (sidebar do shadcn) */
+.browser {
+   border-radius: var(--radius-xl);
+   box-shadow:
+      0 0 0 1px var(--border),
+      0 24px 50px rgba(24, 24, 27, 0.08);
+}
+.browser-bar {
+   background: var(--secondary);
+   border-bottom-color: var(--border);
+}
+.browser-bar > span {
+   background: #d4d4d8;
+}
+.browser-url {
+   color: var(--muted-foreground);
+   border-radius: var(--radius-control);
+}
+.p-side {
+   background: var(--background);
+   color: var(--foreground);
+   border-right: 1px solid var(--border);
+}
+.p-condo {
+   color: var(--foreground);
+   font-weight: 500;
+}
+.p-condo small {
+   color: var(--muted-foreground);
+   font-weight: 400;
+}
+.p-nav {
+   color: #52525b;
+   border-radius: var(--radius-lg);
+}
+.p-nav.on {
+   background: var(--accent);
+   color: var(--foreground);
+   font-weight: 600;
+}
+.p-nav:disabled {
+   color: #a1a1aa;
+}
+.p-nav .count {
+   background: var(--primary);
+   color: var(--primary-foreground);
+}
+.p-user {
+   border-top-color: var(--border);
+}
+.p-user i {
+   background: var(--accent);
+   color: var(--foreground);
+   font-size: 11px;
+}
+.p-user small {
+   color: var(--muted-foreground);
+}
+.p-main {
+   background: var(--background);
+}
+.p-h h2,
+.case-head h2 {
+   font-size: 24px;
+   line-height: 32px;
+   color: var(--foreground);
+}
+.p-fict {
+   color: var(--warning-muted-foreground);
+   background: var(--warning-muted);
+}
+.kpi,
+.table,
+.card {
+   border-color: var(--border);
+   border-radius: var(--radius-xl);
+}
+.kpi b {
+   color: var(--foreground);
+   font-weight: 600;
+}
+.kpi.alert b {
+   color: var(--destructive);
+}
+.filters button {
+   border-color: var(--border);
+   border-radius: var(--radius-control);
+}
+.filters button.on {
+   background: var(--foreground);
+   border-color: var(--foreground);
+}
+.row.head {
+   text-transform: none;
+   letter-spacing: 0;
+   font-weight: 500;
+   background: var(--muted-surface);
+   color: var(--muted-foreground);
+}
+button.row:hover {
+   background: var(--muted-surface);
+}
+@keyframes fresh {
+   0%,
+   40% {
+      background: var(--primary-muted);
+   }
+}
+.r-num {
+   color: var(--primary);
+   font-weight: 600;
+}
+.facts dt {
+   text-transform: none;
+   letter-spacing: 0;
+   color: var(--muted-foreground);
+   font-size: 12px;
+}
+.desc {
+   background: var(--muted-surface);
+   border-radius: var(--radius-lg);
+}
+.opt {
+   border-radius: var(--radius-lg);
+}
+.opt.on {
+   border-color: var(--primary);
+   background: var(--primary-muted);
+}
+.back {
+   color: var(--link);
+}
+
+/* selos de status (badge): aberta = info, em andamento = warning, concluída = success, atrasada = destructive */
+.pill {
+   border-radius: var(--radius-control);
+   font-weight: 500;
+   gap: 6px;
+}
+.pill::before {
+   content: "";
+   width: 6px;
+   height: 6px;
+   border-radius: 50%;
+   background: currentColor;
+}
+.pill.novo,
+.pill.atribuido {
+   background: var(--info-muted);
+   color: var(--info-muted-foreground);
+}
+.pill.novo::before,
+.pill.atribuido::before {
+   background: var(--info-indicator);
+}
+.pill.andamento {
+   background: var(--warning-muted);
+   color: var(--warning-muted-foreground);
+}
+.pill.andamento::before {
+   background: var(--warning-indicator);
+}
+.pill.aguardando,
+.pill.fechado {
+   background: var(--success-muted);
+   color: var(--success-muted-foreground);
+}
+.pill.aguardando::before,
+.pill.fechado::before {
+   background: var(--success-indicator);
+}
+.pill.reaberto,
+.pill.late {
+   background: var(--destructive-muted);
+   color: var(--destructive-muted-foreground);
+}
+.pill.reaberto::before,
+.pill.late::before {
+   background: var(--destructive-indicator);
+}
+.state-box {
+   border-radius: var(--radius-lg);
+}
+.state-box.ok {
+   background: var(--success-muted);
+   color: var(--success-muted-foreground);
+}
+.state-box.warn {
+   background: var(--destructive-muted);
+   color: var(--destructive-muted-foreground);
+}
+.state-box.info {
+   background: var(--info-muted);
+   color: var(--info-muted-foreground);
+}
+.toast {
+   background: var(--foreground);
+   border-radius: var(--radius-lg);
+}
+.toast b {
+   color: var(--logo);
+}
+.tl::before {
+   background: var(--border-strong);
+   width: 1px;
+   left: 9.5px;
+}
+.tl li::before {
+   border-color: var(--primary);
+}
+.tl li.k-concluido::before,
+.tl li.k-confirmado::before {
+   background: var(--success-indicator);
+   border-color: var(--success-indicator);
+}
+.tl li.k-reaberto::before {
+   background: var(--destructive-indicator);
+   border-color: var(--destructive-indicator);
+}
+.tl li.k-lembrete::before {
+   border-color: var(--warning-indicator);
+}
+.tl li.k-lembrete {
+   color: var(--warning-muted-foreground);
+}
+.p-ann,
+.ann-hip {
+   color: var(--primary);
+   background: var(--primary-muted);
+   border-color: #ddd6fe;
+}
+
+/* imagem de status e página por link no Domus */
+.sc-top,
+.sp-steps {
+   background: var(--primary);
+}
+.sc-kicker {
+   color: #ddd6fe;
+   letter-spacing: 0.06em;
+}
+.sc-st i {
+   background: #a78bfa;
+   border-color: #a78bfa;
+}
+.sc-st.now i {
+   background: var(--primary);
+}
+.spage {
+   background: var(--background);
+}
+.sp-bar {
+   border-bottom-color: var(--border);
+}
+.sp-url {
+   border-radius: var(--radius-control);
+}
+.sp-kicker {
+   color: var(--primary);
+}
+.spage h3 {
+   font-size: 20px;
+   line-height: 28px;
+}
+.sp-card {
+   border-color: var(--border);
+   border-radius: var(--radius-xl);
+}
+.sp-tl li::before {
+   background: var(--primary);
+}
+.sp-tl li:first-child::before {
+   border-color: var(--primary);
+}
+.sp-tl li.k-concluido::before,
+.sp-tl li.k-confirmado::before {
+   background: var(--success-indicator);
+}
+.sp-tl li.k-lembrete::before {
+   background: var(--warning-indicator);
+}
+/* dentro do WhatsApp a letra é a do sistema (fidelidade ao app); o que o Dômio desenha usa a do Domus */
+.screen {
+   font-family:
+      system-ui,
+      -apple-system,
+      "Segoe UI",
+      Roboto,
+      Helvetica,
+      Arial,
+      sans-serif;
+}
+.scard,
+.spage {
+   font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+/* áudio e anotações de IA (D-044) */
+.msg .audio {
+   display: flex;
+   align-items: center;
+   gap: 8px;
+   min-width: 210px;
+   padding: 4px 2px 2px;
+   color: #54656f;
+}
+.msg .audio svg {
+   width: 22px;
+   height: 22px;
+   flex: none;
+}
+.msg .audio .wave {
+   display: flex;
+   align-items: center;
+   gap: 2px;
+   flex: 1;
+   height: 24px;
+}
+.msg .audio .wave i {
+   width: 3px;
+   border-radius: 2px;
+   background: #8696a0;
+   height: 30%;
+}
+.msg .audio .wave i:nth-child(3n) {
+   height: 70%;
+}
+.msg .audio .wave i:nth-child(4n + 1) {
+   height: 50%;
+}
+.msg .audio .wave i:nth-child(5n + 2) {
+   height: 90%;
+}
+.msg .audio .dur {
+   font-size: 11px;
+   color: #667781;
+}
+.ann.ann-ia {
+   color: var(--info-muted-foreground);
+   background: var(--info-muted);
+   border: 1px dashed #bfdbfe;
+}
+.ann.ann-ia::before {
+   content: "IA · ";
+   font-weight: 700;
+}

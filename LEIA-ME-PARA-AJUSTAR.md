@@ -22,10 +22,12 @@ Depois de mudar um arquivo, recarregue a página (Cmd+Shift+R no Mac).
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | `js/engine.js`   | regras do bot e **todos os textos das mensagens** do WhatsApp; leitura "IA" por palavras-chave; prazos; dúvidas; conclusão | mudar o que o bot fala, botões, fluxo das conversas  |
 | `js/data.js`     | condomínio fictício, solicitações e conversas que já existem quando o simulador abre                                       | mudar casos, apartamentos, datas, fotos ilustrativas |
-| `js/ui.js`       | as 6 etapas, as abas, o guia lateral ("O que fazer agora"), o painel do síndico, o desenho das telas                       | mudar textos do guia, painel, etapas                 |
-| `css/style.css`  | visual (cores, fontes, tamanhos). Os blocos do fim do arquivo sobrescrevem os do começo                                    | mudar aparência                                      |
+| `js/ui.js`       | as 6 etapas, as abas, o guia lateral ("O que fazer agora") e a coordenação da interface                                      | mudar textos do guia, etapas                         |
+| `css/*.css`      | estilos separados por responsabilidade; ordem de carregamento e responsabilidades descritas no README                       | mudar aparência                                      |
 | `index.html`     | estrutura da página e tela de abertura                                                                                     | mudar a introdução e a barra do topo                 |
 | `img/`, `fonts/` | logo, símbolo e a fonte Plus Jakarta Sans (licença OFL junto)                                                              | trocar logo                                          |
+
+A lista e o detalhe das solicitações ficam em `js/panel-requests.js`. A navegação e os cadastros são renderizados por `js/panel-navigation.js`. O `ui.js` mantém os eventos e a coordenação com a simulação. Consulte a seção Estrutura do README antes de alterar os estilos; a ordem dos arquivos CSS em `index.html` preserva a cascata atual.
 
 Detalhes técnicos para a IA: JavaScript puro, sem framework e sem build, em scripts clássicos (funciona aberto direto do arquivo). O estado muda só por `Domio.reduce(state, action)`, que é determinístico; a tela é redesenhada a cada ação. A etapa atual é derivada do status da solicitação. O objeto global é `window.Domio`.
 

@@ -53,7 +53,23 @@ Ao selecionar outra tarefa, o registro de conclusão ainda não enviado é desca
 
 ## Estrutura
 
-`js/engine.js` regras e textos das mensagens · `js/condo-settings.js` estado em memória e validações dos dados gerais · `js/unit-settings.js` cadastro de unidades em memória · `js/resident-settings.js` cadastro de moradores e vínculo com unidades · `js/data.js` condomínio, casos e conversas fictícias · `js/ui.js` etapas, eventos e telas das solicitações · `js/panel-navigation.js` sidebar e páginas de Condomínio e Perfil · `css/style.css` estilos gerais e DS Domus · `css/panel-navigation.css` disposição da navegação do painel.
+- `js/engine.js`: regras e textos das mensagens; `js/data.js`: condomínio, casos e conversas fictícias.
+- `js/*-settings.js`: cadastros e validações em memória.
+- `js/ui.js`: coordenação das etapas, conversas, eventos e atualização da interface.
+- `js/panel-requests.js`: lista, indicadores, filtros e detalhe das solicitações. Recebe o estado atual a cada renderização; ao visualizar como síndico, consome os destaques já exibidos.
+- `js/panel-navigation.js`: navegação e páginas de Condomínio e Perfil; `js/panel-fields.js` e `js/panel-select.js`: controles compartilhados.
+
+Os estilos são carregados nesta ordem em `index.html`:
+
+1. `css/style.css`: base, introdução e cabeçalho.
+2. `css/conversation.css`: celular, mensagens e folhas da conversa.
+3. `css/panel.css`: estrutura do navegador, listagem e detalhe das solicitações.
+4. `css/simulation.css`: etapas, guia, regras responsivas compartilhadas e complementos da conversa.
+5. `css/design-system.css`: fontes, tokens e aplicação do DS Domus aos componentes.
+6. `css/workspace.css`: disposição da área de simulação, guia recolhível e troca de personas.
+7. `css/panel-navigation.css`: navegação, cadastros e controles do painel.
+
+Essa sequência preserva a cascata anterior, incluindo as sobrescritas do DS Domus e da área de simulação. Não ordenar esses arquivos alfabeticamente nem mover regras entre camadas sem conferir os efeitos nos componentes. Todos permanecem na pasta `css`, preservando os caminhos relativos de fontes e imagens.
 
 ## Publicação no GitHub Pages
 
