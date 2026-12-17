@@ -2354,6 +2354,15 @@
          }
       });
       $("#reset").addEventListener("click", restart);
+      $("#simulation-toggle").addEventListener("click", (event) => {
+         const button = event.currentTarget;
+         const expanded = button.getAttribute("aria-expanded") === "true";
+         button.setAttribute("aria-expanded", String(!expanded));
+         button.textContent = expanded
+            ? "Mostrar controles"
+            : "Recolher controles";
+         $("#simulation-controls").classList.toggle("is-collapsed", expanded);
+      });
       applyGuide();
       $("#guide-toggle").addEventListener("click", () => setGuide(!guideMin));
       $(".explain").addEventListener("click", (e) => {

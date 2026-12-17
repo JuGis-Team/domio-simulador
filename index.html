@@ -53,78 +53,92 @@
       </div>
 
       <header class="topbar">
-         <div class="brand">
-            <img
-               class="brand-logo"
-               src="img/logo.svg"
-               alt="Dômio"
-               width="82"
-               height="28"
-            /><span
-               class="chip chip-sim"
-               title="Nada aqui envia mensagens de verdade. Condomínio, pessoas e casos são fictícios."
-               >Simulação</span
-            >
-         </div>
-         <nav class="steps" id="steps" aria-label="Etapas da solicitação"></nav>
-         <div class="tools">
-            <span class="clock" title="Relógio da simulação"
-               ><svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  aria-hidden="true"
+         <button
+            class="simulation-toggle"
+            id="simulation-toggle"
+            aria-expanded="true"
+            aria-controls="simulation-controls"
+         >
+            Recolher controles
+         </button>
+         <div class="simulation-controls" id="simulation-controls">
+            <div class="brand">
+               <img
+                  class="brand-logo"
+                  src="img/logo.svg"
+                  alt="Dômio"
+                  width="82"
+                  height="28"
+               /><span
+                  class="chip chip-sim"
+                  title="Nada aqui envia mensagens de verdade. Condomínio, pessoas e casos são fictícios."
+                  >Simulação</span
                >
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7v5l3 2" /></svg
-               ><span id="clock" class="clock-value"></span
-            ></span>
-            <label
-               class="toggle"
-               title="Mostrar o que é simulado, hipótese, IA ou mensagem modelo"
-               ><input type="checkbox" id="notes" checked /><span
-                  >Anotações</span
-               ></label
-            >
-            <button
-               class="icon-tool"
-               id="guide-toggle"
-               title="Mostrar ou recolher o guia (tecla G)"
-               aria-label="Mostrar ou recolher o guia"
-               aria-pressed="true"
-            >
-               <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
+            </div>
+            <nav
+               class="steps"
+               id="steps"
+               aria-label="Etapas da solicitação"
+            ></nav>
+            <div class="tools">
+               <span class="clock" title="Relógio da simulação"
+                  ><svg
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     aria-hidden="true"
+                  >
+                     <circle cx="12" cy="12" r="9" />
+                     <path d="M12 7v5l3 2" /></svg
+                  ><span id="clock" class="clock-value"></span
+               ></span>
+               <label
+                  class="toggle"
+                  title="Mostrar o que é simulado, hipótese, IA ou mensagem modelo"
+                  ><input type="checkbox" id="notes" checked /><span
+                     >Anotações</span
+                  ></label
                >
-                  <rect x="3" y="4" width="18" height="16" rx="3" />
-                  <path d="M15 4v16" />
-               </svg>
-            </button>
-            <button
-               class="icon-tool"
-               id="fullscreen"
-               title="Tela cheia (tecla F)"
-               aria-label="Tela cheia"
-            >
-               <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  aria-hidden="true"
+               <button
+                  class="icon-tool"
+                  id="guide-toggle"
+                  title="Mostrar ou recolher o guia (tecla G)"
+                  aria-label="Mostrar ou recolher o guia"
+                  aria-pressed="true"
                >
-                  <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-               </svg>
-            </button>
-            <button class="btn btn-ghost" id="reset">Recomeçar</button>
+                  <svg
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linejoin="round"
+                     aria-hidden="true"
+                  >
+                     <rect x="3" y="4" width="18" height="16" rx="3" />
+                     <path d="M15 4v16" />
+                  </svg>
+               </button>
+               <button
+                  class="icon-tool"
+                  id="fullscreen"
+                  title="Tela cheia (tecla F)"
+                  aria-label="Tela cheia"
+               >
+                  <svg
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     aria-hidden="true"
+                  >
+                     <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                  </svg>
+               </button>
+               <button class="btn btn-ghost" id="reset">Recomeçar</button>
+            </div>
          </div>
       </header>
 

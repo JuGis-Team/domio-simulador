@@ -31,6 +31,12 @@ body {
    gap: 16px;
    flex-wrap: nowrap;
 }
+.simulation-toggle {
+   display: none;
+}
+.simulation-controls {
+   display: contents;
+}
 .brand {
    flex: none;
 }
@@ -743,5 +749,131 @@ body.guide-min .reading-confirmation .persona-transition-count {
    .reading-confirmation .persona-transition-actions .btn {
       padding: 6px 10px;
       font-size: 12px;
+   }
+}
+
+/* Organização da simulação em telas pequenas. */
+@media (max-width: 640px) {
+   .topbar {
+      gap: 6px;
+      padding: 8px 12px;
+   }
+   .simulation-toggle {
+      display: block;
+      margin-left: auto;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      background: var(--background);
+      color: var(--foreground);
+      font-size: 12px;
+   }
+   .simulation-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      width: 100%;
+      gap: 6px;
+   }
+   .simulation-controls.is-collapsed {
+      display: none;
+   }
+   .tools {
+      flex: 1;
+      min-width: 0;
+      justify-content: flex-end;
+      gap: 4px;
+      flex-wrap: wrap;
+   }
+   .clock {
+      flex-basis: 100%;
+      justify-content: flex-end;
+      font-size: 11px;
+   }
+   .clock-value {
+      font-size: 11px;
+   }
+   .toggle,
+   .topbar .btn-ghost {
+      padding: 6px 8px;
+   }
+   .icon-tool {
+      width: 36px;
+      height: 36px;
+   }
+   .steps-inner {
+      width: 100%;
+      justify-content: center;
+   }
+   .step-line {
+      flex-basis: 16px;
+   }
+   .workspace,
+   body.guide-min .workspace {
+      display: flex;
+      flex-direction: column;
+   }
+   .explain,
+   body.guide-min .explain {
+      order: -1;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      max-height: min(45dvh, 320px);
+      overflow-y: auto;
+      padding: 10px 12px;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+   }
+   .ex-tabs,
+   body.guide-min .ex-tabs {
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+   }
+   .ex-tabs .lbl,
+   .tab-sees {
+      display: none;
+   }
+   .explain .tab,
+   body.guide-min .explain .tab {
+      min-height: 44px;
+      height: auto;
+      padding: 6px 8px;
+   }
+   body.guide-min .ex-body {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+   }
+   body.guide-min .ex-todo {
+      min-width: 0;
+   }
+   body.guide-min .ex-kicker {
+      display: none;
+   }
+   .stage,
+   body.guide-min .stage {
+      padding: 8px 12px 12px;
+   }
+   .pane:not(.pane-panel) .phone {
+      height: max(360px, calc(100dvh - 210px));
+      min-height: 0;
+      max-height: 820px;
+   }
+   .wa-input input {
+      font-size: 16px;
+   }
+   .wa-compose {
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+   }
+   .intro {
+      overflow-y: auto;
+      align-items: start;
+   }
+   .intro-card {
+      margin: auto 0;
+      padding: 24px;
    }
 }
