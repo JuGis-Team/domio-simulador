@@ -127,7 +127,8 @@ body {
    width: 68px;
 }
 .wa-avatar {
-   background: #18181b url(../img/simbolo-escuro.svg) center/auto 58% no-repeat;
+   background: transparent;
+   object-fit: cover;
 }
 
 /* intro */
