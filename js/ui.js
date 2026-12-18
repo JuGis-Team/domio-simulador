@@ -527,7 +527,9 @@
          '<div class="sbar"><span class="sb-time"></span><span class="island"></span><span class="icons"><s></s><i></i></span></div>' +
          '<div class="wa-head"><span class="wa-back">' +
          I.back +
-         '</span><span class="wa-avatar" role="img" aria-label="Logo do Dômio"></span>' +
+         '</span><img class="wa-avatar" src="img/logo-wpp-' +
+         (who === "fernanda" ? "morador" : "equipe") +
+         '.svg" alt="Logo do Dômio">' +
          '<div class="wa-title"><div class="wa-name">Dômio ' +
          I.verified +
          '</div><div class="wa-sub">Conta comercial</div></div>' +
